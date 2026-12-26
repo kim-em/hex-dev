@@ -205,31 +205,56 @@ example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 �
 
 /-! ## Pinning and restricting the method
 
-A pinned method runs even where the shape pass would skip it, and its own error is reported
-verbatim. Each method's false verdict below has its own wording, so each test shows that its
-method, and only it, ran. -/
+A pinned method runs even where the shape pass would skip it, and its own error is reported,
+with the evidence when its false verdict is verified. Each method's false verdict below has its
+own wording, so each test shows that its method, and no other, gave the verdict; the check of a
+verdict may run another method on a residue. -/
 
-/-- error: rcf: the existential sentence is false. Every relevant decomposition
-cell was checked and found false, so there is no witness -/
+/--
+error: rcf: the existential sentence is false. Every relevant decomposition
+cell was checked and found false, so there is no witness
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .rcf)
 
-/-- error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only) -/
+/--
+error: virtual_subst: the closed computation is false
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .virtualSubst)
 
-/-- error: nra: the goal is false; the formula has no real solution -/
+/--
+error: nra: the goal is false; the formula has no real solution
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .nra)
 
-/-- error: cad: the goal is false -/
+/--
+error: cad: the goal is false
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
 
--- `cad`'s false verdict, checked by a certificate of its answer, stops dispatch.
+/-! A local that a counterexample cannot assign, here `_e : Empty`, makes the closure true, so the
+pinned method's false verdict is not verified. -/
 /--
-error: rcf: the goal is false, so no further method was tried.
+error: rcf: cad reports a false verdict, which was not verified: the goal depends on _e : Empty, which a counterexample does not assign.
+  cad: the goal is false
+-/
+#guard_msgs in
+example (_e : Empty) : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
+
+-- `cad`'s false verdict, from its compiled checker, is not verified: no counterexample search
+-- reads a goal with a quantifier inside, so the goal is not reported false.
+/--
+error: rcf: no method proved the goal.
   cad  the goal is false
+  not allowed by `methods`: univariate, psatz, virtual_subst, nra
+The goal may be false: cad reports a false verdict, which was not verified: no counterexample search reads a goal with a quantifier inside.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods := [.cad])
@@ -293,7 +318,10 @@ example : ¬∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c 
   rcf (methods := [.nra])
 example : ∀ a : ℝ, a > 0 → ¬∃ x : ℝ, x ^ 2 + a = 0 := by rcf (methods := [.nra])
 
-/-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
+/--
+error: nra: the goal is false; the search found a counterexample: x = 0
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ¬∃ x : ℝ, x ^ 2 = 0 := by rcf (method := .nra)
 
@@ -648,6 +676,7 @@ After purification (ρ₁ := ↑n (opaque terms generalized)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
+No counterexample to the goal was verified: the goal depends on n : ℕ, which a counterexample does not assign.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in

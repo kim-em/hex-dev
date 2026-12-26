@@ -68,6 +68,7 @@ verdict, which is final. -/
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  real-coefficient statement is false
+Counterexample (checked by norm_num and rcf): x = 0
 -/
 #guard_msgs in
 private theorem falseLinear : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
@@ -79,7 +80,7 @@ limit within a few divisions, and the guard ends the attempt by name. The goal i
 at `0`. -/
 
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   univariate     remainder-chain work 15893401500 of one pseudo-division exceeds the limit 10000000000
   psatz          not applicable: the goal is not polynomial: it contains Real.pi
   virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
@@ -90,7 +91,7 @@ After purification (ρ₁ := Real.pi (opaque terms generalized)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
-Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+Counterexample (checked by norm_num and rcf): x = 0
 -/
 #guard_msgs in
 private theorem chainWork : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x ^ 3 = 1 / 7 ∨ x ^ 3 = 2 / 7 ∨

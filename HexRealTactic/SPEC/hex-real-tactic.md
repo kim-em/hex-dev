@@ -486,8 +486,14 @@ The goal is the conjunction of its conjuncts, so it is proved exactly when
 each one is. The first conjunct that fails ends the tactic, restoring the
 state before the split, and the error names it, by its position among the
 distinct conjuncts and its statement, above that conjunct's own report. The
-head says how that report ends: `is false, so the goal is false` for a false
-verdict that ended the conjunct's dispatch (§ Dispatch), `is not proved: it
+head says how that report ends: `is false, so the goal is false` for a
+verified false verdict that ended the conjunct's dispatch (§ Dispatch), when
+the negation of the goal's closure, built from the conjunct's checked
+refutation through the projection of the goal onto the conjunct under its
+binders (`Refute.lift`, by `And.left` and `And.right`), is also kernel-checked;
+`is false, but the goal's negation was not checked from it` when it is not, as
+when the lift runs out of heartbeats or the refutation uses an auxiliary
+declaration that a rollback inside the conjunct's dispatch discarded; `is not proved: it
 ran out of heartbeats` or `is not proved: it reached a fixed limit` for those
 stops, and `is not proved` otherwise.
 Under a nonzero `maxHeartbeats` the conjuncts share the call's budget
@@ -579,10 +585,12 @@ run with the context's hypotheses is the one without a limit; its rerun
 without hypotheses, a heuristic, gets the finite allowance. A nonzero
 `maxHeartbeats` is shared by every stage, as above.
 
-A checked false verdict ends dispatch when there are no hints and the local
+A verified false verdict ends dispatch when there are no hints and the local
 context does not constrain the goal's variables: it has no propositional
 hypothesis, local definitions included, and no local whose type mentions
-another local, such as `h : PLift (0 < x)`. A method decides the goal under the hypotheses it
+another local, such as `h : PLift (0 < x)`. A false verdict is *verified* when
+the negation of the goal's closure `∀ Γ, T` is kernel-checked (§ Verified false
+verdicts); any other false verdict is a failure like any other. A method decides the goal under the hypotheses it
 used, and the methods use different ones. The univariate method uses only
 coefficient aliases (§ Shape pass): for each variable `y` of the goal, the
 first hypothesis `y = c` or `c = y` with `c` closed, which it reads through a
@@ -607,6 +615,84 @@ method must be added there. An undecided verdict is not in
 `falseVerdicts`. The front-end recognizes a verdict by the start of its message
 (`falseVerdicts`). A verdict whose wording changes is treated as an ordinary
 failure, so the only cost is the remaining attempts.
+
+### Verified false verdicts
+
+`rcf` says that a goal is false only when that is verified: the negation of the
+closure `∀ Γ, T` of the goal `Γ ⊢ T` over its local context is a kernel-checked
+proof. The closure is over every local but the auxiliary declarations, the
+recursive references to the declaration being defined, which a proof by `rcf`
+cannot use. A local definition, `let` or `have`, enters the closure with its
+stored value; a refutation of that instance also refutes the statement
+generalized over the local, and the evidence names each local definition the
+instance depends on, one that occurs in the target, in the type of a local
+that is not a definition, or in the value or type of a definition it depends
+on, as
+`name := value`, as in `Counterexample (checked by norm_num): x = 0, with
+r := 2`; a value that prints longer than a shown number may be is given by its
+length. A local of another type without a value, such
+as an opaque `n : ℕ`, still leaves the verdict unverified. A method's false verdict is not trusted, including the univariate
+method's replayed refutations, which are proved for the sentence that method
+read and not for the goal with every local. Each false verdict is verified, or
+not, by `Refute.check` (`HexRealTactic/Refute.lean`), which runs at most once
+per call:
+
+1. the leading binders and antecedents of the target are introduced in a copy
+   of the goal;
+2. the candidate is a model of the negated goal found by `nra`'s compiled
+   search, on the goal or, when that finds none, on its purification with the
+   defining constraints that reify; each real local of the copy must get a
+   rational value. The candidate is only a guess: its source is not trusted,
+   and a search that reads less than the goal only yields candidates that may
+   fail to check;
+3. the closure is instantiated at the candidate, on the statement as written,
+   so that Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and `√e = 0` for `e < 0`
+   are evaluated and never assumed; each hypothesis instance and the negated
+   conclusion, which are closed, are proved in the empty context by
+   `norm_num`;
+4. what `norm_num` leaves of a closed instance, or the whole instance when it
+   fails, as `¬ 1 - Real.pi + 2 > 0`, and a negated conclusion with a real
+   quantifier left, as `¬ ∃ y, y * y < 0`, are *residues*, proved by dispatch
+   itself (`Refute.asResidue`) with what is left of the check's budget: a
+   closed one by the univariate method only, which reads closed real
+   coefficients, and one with a quantifier by every method the call allows
+   (`methods`), with the univariate method reading a closed goal whatever
+   `purify` says. Each runs within what is left of the call's limit, and its
+   kernel checks within what was left when it started. A real quantifier is recognized syntactically, by a binder of type
+   `ℝ`. Inside that proof
+   no check runs, so the check never runs inside itself; the `rcf.dispatch`
+   trace names the residue. A goal with real locals and a quantifier inside
+   its target has no candidate;
+5. the proof of `¬ ∀ Γ, T` is checked by the kernel as a theorem whose
+   transitive dependencies use only the standard axioms and no unsafe
+   declaration (`Hex.RCF.checkProof`), within what was left of the limit when
+   the check began. A kernel timeout there is reported as the check running
+   out of heartbeats.
+
+The check runs with what is left of the call's budget (`capped`), finite under
+`maxHeartbeats 0`, and is skipped once the budget is spent. A verified false
+verdict found at the end of dispatch, with hypotheses or hints, or on the
+purified goal, changes the header of the report to `rcf: the goal is false.`;
+the report then gives no advice. The evidence is the report's last line:
+`Counterexample (checked by norm_num): x = 1, y = 2 (satisfies hx, hxy)`,
+naming the hypotheses that the instance satisfies, with `rcf` among the tools
+when a residue was proved (`norm_num and rcf` when both were used), or `Its negation is proved (checked by rcf).` when
+the goal has no real local. An unverified false verdict on the goal or on the
+cleared goal leaves the header `rcf: no method proved the goal.` and adds
+`The goal may be false: <method> reports a false verdict, which was not
+verified: <why>.`, where the reason names the candidate that did not check and
+the instance that neither `norm_num` nor the univariate method proved, or why
+there was no candidate. When only the purified goal has a false verdict, the
+report says `No counterexample to the goal was verified: <why>.` after the
+purified rows. A pinned method's false verdict is checked the same
+way, also when it follows a header such as a branch's or is a coefficient
+handler's error with a line that begins `the goal is false`: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
+verified, and otherwise puts it under the header `rcf: <method> reports a
+false verdict, which was not verified: <why>.`; `virtual_subst`'s remark that
+its verdict is diagnostic is dropped there. A coefficient handler's error is its own
+text: one whose lines neither begin with `the goal is false` nor with a
+method's verdict, as in `handler: the goal is false`, is not recognized and is
+reported as the handler wrote it.
 
 When every method fails or is skipped, the error has a header, one row per
 attempted method in dispatch order, a row per method whose shape test
@@ -655,9 +741,10 @@ more shows its time, unless the option `rcf.times` is `false`. The advice is:
   change the limit of the running declaration. Under `maxHeartbeats 0`, the
   advice is that method pinned, which runs it alone;
 * when every attempt stopped at a fixed limit, that no option raises it;
-* when an attempt reported a false verdict that did not end dispatch, that the
-  goal may be false, naming a method other than `virtual_subst` when there is
-  one, since that method's false verdict is diagnostic only;
+* when an attempt reported a false verdict that was not verified, that the
+  goal may be false and why it was not verified, naming a method other than
+  `virtual_subst` when there is one, since that method's false verdict has no
+  witness;
 * after purification with a false verdict on the purified goal, to state the
   facts the proof needs about the purified terms with `have`.
 
@@ -668,7 +755,10 @@ fact, with what the methods name of the comparison, and suggests `exfalso` for
 contradictory hypotheses. Otherwise the report is the usual one.
 
 A false verdict that ends dispatch has the header `rcf: the goal is false, so
-no further method was tried.` and the rows of the attempts so far. The false
+no further method was tried.`, the rows of the attempts so far, and the line
+of the evidence (§ Verified false verdicts). In the rows, `virtual_subst`'s
+false verdict reads `the closed computation is false`; the header says what it
+means for the goal. The false
 verdict of `nra` on a universal goal names its model of the negated goal:
 exact values for rational coordinates and six-decimal approximations,
 `≈`, for irrational ones, which nothing checks; an irrational coordinate with
@@ -1138,7 +1228,7 @@ load average 108 to 266. Its median times:
   `u1` and `u3` it fails in 96 and 86 ms, and the shape pass skips it on the
   existential `u2` and `u4`. Second, it costs a univariate goal
   nothing, since the univariate method proves it first or ends dispatch with
-  a checked false verdict.
+  a verified false verdict.
 - **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
   than `virtual_subst`, and fails in about the time `virtual_subst` takes to
   decline. On the goals only later methods prove, a failed `psatz` adds 100
