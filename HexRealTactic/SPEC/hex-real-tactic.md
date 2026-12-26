@@ -498,8 +498,9 @@ conjunct started, in the elaborator or in a method's kernel check of an
 auxiliary declaration, never above a lower `maxHeartbeats` option set
 inside the proof; the kernel check of the finished proof reads the caller's
 limit, as for an unsplit goal. Heartbeat exhaustion anywhere in a conjunct's
-dispatch is that conjunct's failure. A conjunct reached with less than the
-kernel's unit of 1000 heartbeats left is not tried, and the error says so.
+dispatch is that conjunct's failure. A conjunct reached once the limit is
+spent (§ Dispatch), or with less than the kernel's unit of 1000 heartbeats
+left, is not tried, and the error says so.
 Under `maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is.
 
 ## Dispatch

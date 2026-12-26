@@ -450,6 +450,17 @@ def spent : CoreM Bool := do
     | some n => n * 1000 < limit
     | none => false
 
+/-- The heartbeats a conjunct of a split goal starts with (`splitDispatch`), or `none` if it may
+not start. Under a nonzero limit, it starts with what is left after `reserve` (`left?`) when that
+is at least the kernel's unit of `1000`, so that the conjunct's kernel option (`conjunctBudget`)
+is nonzero, and the limit is not `spent` by the same reading. Under `maxHeartbeats 0` it always
+starts, with `0`. -/
+def startable? : CoreM (Option Nat) := do
+  let limit := (← readThe Core.Context).maxHeartbeats
+  return match ← left? with
+    | some n => if n ≥ 1000 && n * 1000 ≥ limit then some n else none
+    | none => some 0
+
 /-- The row of a method that a spent limit kept from running. -/
 def spentText : String := "not tried: this call's maxHeartbeats was spent before it"
 
@@ -1361,10 +1372,11 @@ The goal is the conjunction of its conjuncts, so it fails when one of them does,
 failure is the error, naming that conjunct by its position among the distinct conjuncts. A
 failure restores the state before the split. Under a nonzero `maxHeartbeats` the conjuncts share
 the caller's budget, less `reserve`: each is dispatched with what the caller and the earlier
-conjuncts left, so no conjunct starts once the limit is spent, and no attempt
-on a conjunct runs longer than what remained when the conjunct started, in the elaborator or
-in a kernel check of an auxiliary declaration. Under `maxHeartbeats 0`, each conjunct is
-dispatched as an unsplit goal is. The other goals are kept. -/
+conjuncts left, so no conjunct starts once the limit is spent or less than the kernel's unit of
+`1000` is left (`startable?`, the only check before a conjunct starts, which also gives its
+budget), and no attempt on a conjunct runs longer than what remained when the conjunct
+started, in the elaborator or in a kernel check of an auxiliary declaration. Under
+`maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is. The other goals are kept. -/
 def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Bool := do
   let limit := (← readThe Core.Context).maxHeartbeats
@@ -1390,12 +1402,9 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
       let msg ← addMessageContext msg
       saved.restore
       throwError msg
-    -- What is left of the caller's budget after `reserve`, which must be at least the kernel's
-    -- unit of `1000`.
-    let left := (← left?).getD 0
-    if limit != 0 && left < 1000 then
-      fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split had used the goal's budget \
-        of maxHeartbeats {limit / 1000}.{← statement}"
+    -- No conjunct starts once the limit is spent or less than the kernel's unit is left.
+    let some left ← startable? | fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split \
+        had used the goal's budget of maxHeartbeats {limit / 1000}.{← statement}"
     setGoals [leaf]
     let run := dispatch cfg stx hints
     -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
