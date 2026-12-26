@@ -15,7 +15,9 @@ kernel checks, each as its own closed `… = true` theorem: the whole
 `Covering.checkRefutationWith op` with the operator `nra` chooses, and separately every sample root count, every
 root-count fact, every conflict sign and every checked projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
-the whole. A fact's values are timed only where the checker evaluates them:
+the whole. A fact is timed as `Point.counts` checks it (`Fact.checkAt`, over
+`ℤ` at rational coordinates); its parts time the check at the literal sample
+(`Fact.check`), whose values are timed only where that check evaluates them:
 none for a zero specialization, and the value at the sample point only for a
 root.
 
@@ -94,7 +96,7 @@ def pointItems (Q : Quote) (level : Nat) (p : Cert.Point) : MetaM (List Item) :=
   let mut out := [Item.mk "sample" level s!"deg m {p.sample.m.size - 1}"
     (← mkAppM ``LiteralSample.check #[s])]
   for (j, f, fa) in p.facts do
-    let o ← mkAppM ``Fact.check #[s, toExpr j, toExpr f, Q.fact fa]
+    let o ← mkAppM ``Fact.checkAt #[s, toExpr j, toExpr f, Q.fact fa]
     out := out ++ [Item.mk "fact" level s!"j {j}, chain {fa.chain.steps.length + 1}"
       (← isSomeExpr o)]
     out := out ++ (← factParts Q level s p.sample j f fa)
