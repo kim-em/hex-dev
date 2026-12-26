@@ -11,6 +11,7 @@ public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
 public import HexRealTactic.Elapsed
 public import HexRealTactic.Purify
+public import HexRealTactic.Denominators
 public import HexRealTactic.Separate
 public import HexRealTactic.Gauss
 public import HexRealTactic.Transfer
@@ -94,6 +95,9 @@ structure Config where
   /-- Separate a closed comparison by a rational before giving it to the univariate method
   (`Separate.prove?`). -/
   separate : Bool := true
+  /-- When no method proves the goal, clear the denominators whose sign the context gives
+  (`Denominators.clear`) and try the methods on the cleared goal, before purification. -/
+  denominators : Bool := true
 
 /-- The elaborator of `rcf`'s options. -/
 declare_config_elab elabConfig Config
@@ -968,6 +972,63 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   if result.isSome then saved.restore (restoreInfo := true)
   return result
 
+/-- Try the methods on the main goal with its denominators cleared (`Denominators.clear`).
+Returns `none` when one proved it, and otherwise the divisors cleared and the rows of the
+attempts, or `some ("", #[])` when there was nothing to clear or the clearing declined, which
+the trace names. With `decisive`, the attempts stop at a false verdict, which ends dispatch. The cleared goal is equivalent to the goal, so a false verdict on it is one on
+the goal under the hypotheses the method read. Under `maxHeartbeats 0` the last attempt runs
+without a limit only if `finalAllowed`. `limit` is the call's heartbeat limit, which the rows of
+stopped attempts name. -/
+def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (finalAllowed decisive : Bool) (limit : Option Nat := none) :
+    TacticM (Option (String × Array (Method × Row))) := do
+  unless Denominators.divides (← instantiateMVars (← getMainTarget)) do return some ("", #[])
+  let saved ← saveState
+  -- The clearing and the shape scan of the cleared goal run with a bounded allowance; when
+  -- they fail or stop, dispatch goes on to purification.
+  let cleared ← tryCatchRuntimeEx
+      (capped (allowance false do
+        traceLimit "denominators"
+        let some r ← Denominators.clear (← getMainGoal) | return none
+        let s ← r.goal.withContext do shape (← r.goal.getType)
+        return some (r, s)))
+    fun e => do
+      if e.isInterrupt then throw e
+      saved.restore (restoreInfo := true)
+      let msg ← (← addMessageContext e.toMessageData).toString
+      trace[rcf.dispatch] "denominators: not cleared: {dropPrefix msg "denominators: "}"
+      pure none
+  let some (r, s) := cleared | return some ("", #[])
+  replaceMainGoal [r.goal]
+  let head := ", ".intercalate r.divisors.toList
+  trace[rcf.dispatch] "denominators: cleared by {head}"
+  let result ← r.goal.withContext do
+    let mut rows := #[]
+    let last := (order.filter fun m =>
+      cfg.methods.contains m && (notApplicable s cfg.purify m).isNone).getLast?
+    for m in order do
+      unless cfg.methods.contains m do continue
+      if let some why := notApplicable s cfg.purify m then
+        trace[rcf.dispatch] "{m.name} after clearing: not applicable: {why}"
+        let why ← (← addMessageContext why).toString
+        rows := rows.push (m, { label := m.label, text := s!"not applicable: {why}" })
+        continue
+      if ← spent then
+        trace[rcf.dispatch] "{m.name} after clearing: not tried: the heartbeats are spent"
+        rows := rows.push (m, { label := m.label, text := spentText })
+        continue
+      match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
+      | none => return none
+      | some (e, ms) =>
+          let msg ← (← addMessageContext e.toMessageData).toString
+          let row ← failedRow m e msg ms limit
+          rows := rows.push (m, row)
+          -- A false verdict that ends dispatch ends the attempts here too.
+          if row.ending == .falsified && decisive then break
+    return some (head, rows)
+  if result.isSome then saved.restore (restoreInfo := true)
+  return result
+
 /-- Run the pinned method `m` with what is left of the call's budget after `reserve`
 (`capped`), as dispatch runs each of its attempts, so that the heartbeats kept back for the
 elaborator's steps after the call are not spent by the method. Under `maxHeartbeats 0` the
@@ -1050,6 +1111,22 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
             {renderRows times (tried.map (·.2))}"
   let footer := if disallowed.isEmpty then "" else
     s!"\n  not allowed by `methods`: {", ".intercalate disallowed.toList}"
+  let purifies := cfg.purify && purifiedMethods.any cfg.methods.contains
+  -- Clearing denominators, when it applies, comes before purification, which still runs on the
+  -- goal as stated if no method proves the cleared goal.
+  let mut cleared : Option (String × Array (Method × Row)) := none
+  if cfg.denominators && !(← spent) then
+    match ← denominators cfg stx hints (finalAllowed := applicable.isEmpty && !purifies)
+        decisive (some limit) with
+    | none => return
+    | some (head, crows) =>
+        if !crows.isEmpty then
+          if decisive && crows.any (·.2.ending == .falsified) then
+            throwError "rcf: the goal is false, so no further method was tried.\n\
+              {renderRows times (tried.map (·.2))}\n\
+              After clearing denominators (by {head}):\n\
+              {renderRows times (crows.map (·.2))}"
+          cleared := some (head, crows)
   let mut after : Option (String × Array (Method × Row)) := none
   if cfg.purify && purifiedMethods.any cfg.methods.contains && (← spent) then
     trace[rcf.dispatch] "purification: not tried: the heartbeats are spent"
@@ -1078,7 +1155,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     | some (head, rows) => if !rows.isEmpty then after := some (head, rows)
   -- A goal that no method reads as a comparison of reals, and on which purification tried no
   -- method.
-  if after.isNone && !tried.isEmpty && tried.all (·.2.ending == .notReal) then
+  if after.isNone && cleared.isNone && !tried.isEmpty && tried.all (·.2.ending == .notReal) then
     -- The reifier's message names the whole comparison; the univariate method's, one operand.
     let reifier := tried.filter fun r =>
       (r.2.text.splitOn "comparisons must have real operands").length > 1
@@ -1087,13 +1164,16 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
       method reads:\
       {indentD shown}\nIf the hypotheses are contradictory, try `exfalso` and then `rcf`."
   let rows := tried.map (·.2)
-  let stopped := (tried ++ (after.map (·.2)).getD #[]).filter (·.2.ending == .heartbeats)
+  let stopped := (tried ++ (cleared.map (·.2)).getD #[] ++ (after.map (·.2)).getD #[]).filter
+    (·.2.ending == .heartbeats)
   let header := if stopped.isEmpty then "rcf: no method proved the goal."
     else s!"rcf: no method proved the goal; {stopped.size} \
       {if stopped.size == 1 then "attempt" else "attempts"} ran out of heartbeats."
   let mut out := s!"{header}\n{renderRows times (rows ++ skipped)}{footer}"
   -- A false verdict of `virtual_subst` is diagnostic only: name another method's when there is one.
-  let falsified := tried.filter (·.2.ending == .falsified)
+  if let some (head, crows) := cleared then
+    out := out ++ s!"\nAfter clearing denominators (by {head}):\n{renderRows times (crows.map (·.2))}"
+  let falsified := (tried ++ (cleared.map (·.2)).getD #[]).filter (·.2.ending == .falsified)
   if let some (m, _) := (falsified.find? (·.1 != .virtualSubst)).orElse fun _ => falsified[0]? then
     out := out ++ s!"\nThe goal may be false: {m.label} reports a false verdict under the \
       hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false \

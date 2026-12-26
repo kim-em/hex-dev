@@ -107,7 +107,10 @@ correctness theorem as public checker API. Route by route:
   local equations; `Purify.purify`, which applies the proof of the
   generalized goal to the original terms and supplies the graph or bound
   lemma of each purified term where there is one (an opaque term is
-  generalized with no constraint); a dummy `∀ _ : ℝ` binder for a closed goal
+  generalized with no constraint); `Denominators.clear`, which proves the
+  goal by `Iff.mpr` of an equivalence assembled from the `Denominators`
+  lemmas and the connectives' congruences (§ Clearing denominators); a dummy
+  `∀ _ : ℝ` binder for a closed goal
   given to the univariate method, whose proof is then specialized at `0`
   (closed goals and the two comparisons of separation);
   `Purify.Standard.lt_trans`, `Purify.Standard.le_of_lt`,
@@ -159,14 +162,15 @@ why path 14 with that library imported is stated separately below.
 | 7 | CAD quantifier elimination, `(∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0` with `(method := .cad)` | `cad` | none | `HexCADTheory.checkQE_sound_prenex` |
 | 8 | rational, `∀ x y : ℚ, x < y → ∃ z : ℚ, x < z ∧ z < y` | transfer, then `virtual_subst` | `Rational.Formula.transfer_nil` and the reification lemmas `all_iff`, `ex_iff`, `imp_iff`, `and_iff`, `lt_iff` | `Hex.VirtualSubst.decideScoped_correct` |
 | 9 | local hypotheses, `(ha : 0 < a) (hab : a < b) : a ^ 2 < b ^ 2` | `psatz` | none | `Hex.VirtualSubst.refuteSentence_correct` |
-| 10 | purified division, `∀ x y : ℝ, y ≠ 0 → x / y * y = x` | purification, then `psatz` | `Purify.div_graph_of_ne` | `Hex.VirtualSubst.refuteSentence_correct` |
+| 10 | cleared division, `∀ x y : ℝ, y ≠ 0 → x / y * y = x` | clearing denominators, then `psatz` | `Denominators.eq`, `Denominators.div`, `Denominators.mul`, `Denominators.leaf`, `Denominators.num_ne`, `Denominators.mul_ne`, `Denominators.one_ne` | `Hex.VirtualSubst.refuteSentence_correct` |
 | 11 | purified `√` and `abs`, `∀ x : ℝ, √(x ^ 2) = abs x` | purification, then `psatz` | `Purify.sqrt_graph_of_nonneg`, `Purify.abs_graph` | `Hex.VirtualSubst.refuteSentence_correct` |
 | 12 | linear substitution, `∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x` with `(methods := [.nra])` | substitution (`Gauss.substitute`) closes the goal; `nra` is never run | `Gauss.ofParts` | `Hex.VirtualSubst.Kernel.traceStep` |
 | 13 | conjunction, `∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0` | split, then univariate on each conjunct | none | `Hex.RCF.check_sound` |
 | 14 | closed comparison, `√2 + √3 < √10` | depends on the imports (below) | depends on the imports | depends on the imports |
 | 15 | closed comparison, `(2 : ℝ) * 3 < 7` | univariate | none | `Hex.RCF.check_sound` |
+| 16 | purified division, `∀ x y : ℝ, x / y * y = x ∨ y = 0` | purification, then `psatz` | `Purify.div_graph` | `Hex.VirtualSubst.refuteSentence_correct` |
 
-On 10 of the 15 sample goals (paths 1 to 7, 9, 13 and 15) the proof term
+On 10 of the 16 sample goals (paths 1 to 7, 9, 13 and 15) the proof term
 contains no `Hex.RealTactic` constant: its soundness rests on the
 method-library theorems in its proof term and the kernel's check of the
 term, and this library adds no proof obligation. On paths 1, 13 and 15 the
@@ -186,7 +190,7 @@ that [#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
 `decideScoped_correct` (paths 3 and 8 here), `decideLit_correct`,
 `traceDecide` (fed by `Kernel.traceStep`, `Kernel.traceSwap` and
 `Kernel.traceBatch`), `RCF.checkLit_sound` and `refuteSentence_correct`
-(paths 2 and 9 to 11, the `psatz` route, where the leaf check is inside
+(paths 2, 9 to 11 and 16, the `psatz` route, where the leaf check is inside
 `Kernel.refuteSentence`). The sixth, `decideCert_correct`, closes the
 certificate mode of the standalone `virtual_subst` tactic, which `rcf` does
 not use (`rcf` runs the default configuration). On path 12, `Kernel.traceStep` is
@@ -260,6 +264,8 @@ remain available as the entry points of their methods.
 - `(purify := false)` turns off purification and the closed-goal rule
   (§ Purification); `(separate := false)` keeps the closed-goal rule but
   turns off its rational separation.
+- `(denominators := false)` turns off clearing denominators
+  (§ Clearing denominators).
 - `[h₁, …]` are the hypotheses handed to `virtual_subst`, which uses only
   the hypotheses it is given. Without them it first receives the hypotheses
   that `nra` and `cad` use on their own: those of the local context that
@@ -543,7 +549,8 @@ counter of its own.
 
 Under `maxHeartbeats 0`, only the final attempt runs without a limit: the
 last applicable method on the original goal or, when none applies, the last
-applicable method on the purified goal. Every earlier attempt gets a fresh,
+applicable method on the purified goal (on the goal with its denominators
+cleared when purification does not run, § Clearing denominators). Every earlier attempt gets a fresh,
 finite allowance at Lean's default, for the elaborator and the kernel, so an
 attempt that would run indefinitely cannot keep the later ones from running.
 Purification and its shape scan get the same allowance, except when the
@@ -689,6 +696,56 @@ before it:
 
 With more than four such hypotheses nothing is split, and the trace class
 `rcf.dispatch` says so.
+
+## Clearing denominators
+
+The shared reifier and the univariate method refuse division by an
+expression that mentions a variable. When no method proves the goal and its
+target has such a quotient or inverse, dispatch clears the denominators
+whose sign is known (`HexRealTactic/Denominators.lean`) before purification,
+and tries the methods of the dispatch order, those that `methods` allows and
+the shape of the cleared goal admits, on the cleared goal. If none proves
+it, purification runs on the goal as stated, as below.
+
+The leading quantifiers and antecedents of the target are introduced, its
+comparisons outside binders are cleared, and the introduced locals are
+reverted, so the cleared goal has the quantifier shape of the goal. Each
+side `e` of a real comparison is read into a numerator `n` and a denominator
+`d`, products of subterms of `e`, with a proof of `e * d = n`, one lemma per
+operation (`Denominators.add`, `sub`, `mul`, `neg`, `pow`, `div`, `inv`, and
+`addSame`, `subSame` for two terms with the same denominator, which keep it).
+A term with no such divisor is its own numerator, with denominator `1`.
+Nothing is expanded: the methods' reifiers read the products. A comparison
+`l ≤ r`, `<`, `≥`, `>` needs `0 < b` for each divisor `b`, and then becomes
+`nl * dr ≤ nr * dl` by `div_le_div_iff₀` or `div_lt_div_iff₀`
+(`Denominators.le`, `lt`, `ge`, `gt`); `=` and `≠` need `b ≠ 0`, by
+`div_eq_div_iff` (`Denominators.eq`, `ne`). The sign of a divisor comes from
+a hypothesis or an introduced antecedent, or from `positivity`
+(`Purify.pos`, `Purify.nonzero`). The step is an equivalence through the
+connectives (`and_congr`, `or_congr`, `not_congr`, `imp_congr`,
+`iff_congr`), so a false verdict on the cleared goal is a false verdict on
+the goal under the hypotheses the method read, and follows the rule of
+§ Dispatch: it ends dispatch when there are no hints and the context does not
+constrain the goal's variables. The report shows the cleared attempts under
+`After clearing denominators (by <divisors>):`.
+
+The step declines, and dispatch goes on to purification with only a
+`denominators: not cleared: <why>` line in the `rcf.dispatch` trace, when
+a divisor has no known sign of the kind needed (`0 ≤ b`, `b < 0` or `b ≠ 0`
+alone do not clear an order comparison), when a divisor to clear is in a
+comparison under a binder inside the goal or in a proposition it does not
+read, when an operation is not the standard one on `ℝ`, when the cleared goal
+is still not polynomial, antecedents included (another non-polynomial term,
+or a quotient in a hypothesis that the reverting brought back), or above the
+caps. A comparison may clear at most `maxDivisors = 8` divisor occurrences,
+and its cleared degree, estimated from the expression trees, may be at most
+`maxDegree = 12`: the cleared degree is the degree of the numerators plus
+the sum of the degrees of the divisors, which equals the degree of the least
+common denominator when the distinct divisors are coprime. The clearing and
+the shape scan of the cleared goal run with a bounded allowance, and each
+attempt with what is left of the call's budget, as in § Dispatch; under
+`maxHeartbeats 0` the last attempt on the cleared goal is the final one only
+when no method applied to the goal and purification does not run.
 
 ## Purification
 

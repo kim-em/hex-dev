@@ -906,6 +906,13 @@ def nonzero (facts : Facts) (b : Expr) : TacticM (Option Expr) := do
   proveFact facts [((``Ne, b', zero), .anonymous), ((``Ne, zero, b'), ``Ne.symm),
     ((``LT.lt, zero, b'), ``LT.lt.ne'), ((``LT.lt, b', zero), ``LT.lt.ne)] q($b ≠ 0)
 
+/-- Prove `0 < e` from the context. -/
+def pos (facts : Facts) (e : Expr) : TacticM (Option Expr) := do
+  let zero := mkRawNatLit 0
+  let e' := side e
+  let e : Q(ℝ) := e
+  proveFact facts [((``LT.lt, zero, e'), .anonymous)] q(0 < $e)
+
 /-- Prove `0 ≤ e` from the context. -/
 def nonneg (facts : Facts) (e : Expr) : TacticM (Option Expr) := do
   let zero := mkRawNatLit 0
