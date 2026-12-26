@@ -770,7 +770,11 @@ no longer runs; each attempt runs with what is left of that half, and the
 kernel's checks in them with the `maxHeartbeats` option lowered to it (or a
 lower nonzero option). Purification then runs on the original goal with the
 rest, which is more than that thousandth, so a cleared goal that exhausts its
-half does not keep purification from running. When the half is less than the
+half does not keep purification from running. The halves are as exact as
+Lean's heartbeat checks, which run between steps: an attempt can overrun its
+half by what one step spends, and the failure rows cost a little outside it,
+so when the call's budget is close to spent, purification can still find it
+spent. When the half is less than the
 kernel's unit of `1000` heartbeats, no attempt on the cleared goal starts. The
 rows of attempts stopped there name that half, or the lower option when a
 kernel check stopped under it, and an attempt that the spent half kept from

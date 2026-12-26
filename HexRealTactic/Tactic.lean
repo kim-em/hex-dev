@@ -991,8 +991,11 @@ verdict on it from a method that read them is one on the goal; a method that did
 goal undecided. Under `maxHeartbeats 0` the last attempt runs without a limit only if
 `finalAllowed`. Under a nonzero limit, when purification follows (`purifies`), the attempts share
 half of what is left of the call's budget, after `reserve`, above the point where it is `spent`
-(`conjunctBudget`, which lowers the kernel's `maxHeartbeats` option to that half too), so that
-purification runs with the rest; when that half is less than `1000`, no attempt starts. `limit`
+(`conjunctBudget`, which lowers the kernel's `maxHeartbeats` option to that half, or keeps a
+lower nonzero option), so that purification runs with the rest; when that half is less than
+`1000`, no attempt starts. Heartbeats are checked between steps, so an attempt can overrun its
+half by what one step spends, and near the end of the budget that can still leave purification
+`spent`. `limit`
 is the call's heartbeat limit, which the rows of stopped attempts name, or that half when the
 attempts run with it. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
