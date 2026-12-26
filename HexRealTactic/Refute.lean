@@ -124,13 +124,13 @@ def normNum (p : Expr) : TacticM (Option (Expr × List MVarId)) := do
 
 /-- The candidate of `check`: the rational values that `nra`'s search gives the real locals of
 `goal`, whose leading binders and antecedents are introduced, in a model of its negation (`search`),
-on the goal itself or, when it does not reify, on its purification. Each real local must have a
+on the goal itself or, when that finds none, on its purification. Each real local must have a
 value. Otherwise the reason there is none. -/
 def candidate (goal : MVarId) : TacticM (Except String (Std.HashMap FVarId Rat)) :=
     goal.withContext do
   let mut reals := #[]
   for d in ← getLCtx do
-    if !d.isAuxDecl && !d.isLet && (← isRealType d.type) then
+    if !d.isAuxDecl && !d.isLet (allowNondep := true) && (← isRealType d.type) then
       reals := reals.push d.fvarId
   if reals.isEmpty then return .ok {}
   if hasRealQuantifier (← instantiateMVars (← goal.getType)) then
@@ -205,7 +205,7 @@ def verify (goal : MVarId)
   let mut reals := #[]
   for v in vars do
     let d ← v.fvarId!.getDecl
-    if d.isLet then continue
+    if d.isLet (allowNondep := true) then continue
     if ← isRealType d.type then reals := reals.push v.fvarId!
     else unless ← isProp d.type do
       return .unverified s!"the goal depends on {← ppExpr v} : {← ppExpr d.type}, which a \

@@ -1523,8 +1523,11 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
             match ← refutation.get with
             | some np =>
               -- A runtime error of the lift, such as heartbeat exhaustion, leaves it unchecked.
+              -- The lift runs with what is left of the budget after `reserve`, if any is.
+              if ← spent then pure false else
               tryCatchRuntimeEx
-                (return (← Refute.lift goal (← instantiateMVars (← leaf.getType)) np).isSome)
+                (capped do
+                  return (← Refute.lift goal (← instantiateMVars (← leaf.getType)) np).isSome)
                 fun e => do if e.isInterrupt then throw e else pure false
             | none => pure false
           else pure false
@@ -1538,7 +1541,12 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
           else if (report.splitOn "(fixed limit)").length > 1 then
             "is not proved: it reached a fixed limit"
           else "is not proved"
-        fail m!"rcf: conjunct {i + 1} of {n} {how}:{← statement}\n{e.toMessageData}"
+        -- A conjunct's own false headline that did not lift is indented, as its scope is the
+        -- conjunct.
+        let body := if !lifted && report.startsWith "rcf: the goal is false" then
+            indentD e.toMessageData
+          else m!"\n{e.toMessageData}"
+        fail m!"rcf: conjunct {i + 1} of {n} {how}:{← statement}{body}"
   goal.assign proof
   setGoals rest
   return true
@@ -1569,7 +1577,8 @@ def onlyRealMessage (n : Name) : MessageData :=
 
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
 univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
-fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
+fails. `(method := .cad)` runs one method only, whose false verdict is checked as dispatch's
+is; `(methods := [.nra, .cad])` restricts the methods
 tried; `[h₁, …]` lists the hypotheses for `psatz` and `virtual_subst`, which otherwise receive
 those that `nra` and `cad` use.
 `set_option trace.rcf.dispatch true` shows the methods tried and their times. Unless a method
