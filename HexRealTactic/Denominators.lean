@@ -32,10 +32,12 @@ namespace Hex.RealTactic.Denominators
 /-- A term without a divisor to clear has denominator `1`. -/
 theorem leaf (e : ℝ) : e * 1 = e := mul_one e
 
+/-- A sum: the product of the denominators, numerators cross-multiplied. -/
 theorem add (a b da db na nb : ℝ) (ha : a * da = na) (hb : b * db = nb) :
     (a + b) * (da * db) = na * db + nb * da := by
   rw [← ha, ← hb]; ring
 
+/-- A difference: the product of the denominators, numerators cross-multiplied. -/
 theorem sub (a b da db na nb : ℝ) (ha : a * da = na) (hb : b * db = nb) :
     (a - b) * (da * db) = na * db - nb * da := by
   rw [← ha, ← hb]; ring
@@ -50,13 +52,16 @@ theorem subSame (a b d na nb : ℝ) (ha : a * d = na) (hb : b * d = nb) :
     (a - b) * d = na - nb := by
   rw [← ha, ← hb]; ring
 
+/-- A product: the products of the numerators and of the denominators. -/
 theorem mul (a b da db na nb : ℝ) (ha : a * da = na) (hb : b * db = nb) :
     (a * b) * (da * db) = na * nb := by
   rw [← ha, ← hb]; ring
 
+/-- A negation keeps the denominator. -/
 theorem neg (a da na : ℝ) (ha : a * da = na) : (-a) * da = -na := by
   rw [← ha]; ring
 
+/-- A power: the powers of the numerator and of the denominator. -/
 theorem pow (a da na : ℝ) (k : ℕ) (ha : a * da = na) : a ^ k * da ^ k = na ^ k := by
   rw [← ha, mul_pow]
 
@@ -77,18 +82,25 @@ theorem inv (b db nb : ℝ) (hb : b * db = nb) (h : b ≠ 0) : b⁻¹ * nb = db 
 
 /-! ## Signs of denominators -/
 
+/-- The denominator `1` is positive. -/
 theorem one_pos : (0 : ℝ) < 1 := zero_lt_one
 
+/-- The denominator `1` is nonzero. -/
 theorem one_ne : (1 : ℝ) ≠ 0 := one_ne_zero
 
+/-- A product of positive denominators is positive. -/
 theorem mul_pos (a b : ℝ) (ha : 0 < a) (hb : 0 < b) : 0 < a * b := _root_.mul_pos ha hb
 
+/-- A product of nonzero denominators is nonzero. -/
 theorem mul_ne (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := mul_ne_zero ha hb
 
+/-- A power of a positive denominator is positive. -/
 theorem pow_pos (a : ℝ) (k : ℕ) (ha : 0 < a) : 0 < a ^ k := _root_.pow_pos ha k
 
+/-- A power of a nonzero denominator is nonzero. -/
 theorem pow_ne (a : ℝ) (k : ℕ) (ha : a ≠ 0) : a ^ k ≠ 0 := pow_ne_zero k ha
 
+/-- A positive denominator is nonzero. -/
 theorem ne_of_pos (a : ℝ) (ha : 0 < a) : a ≠ 0 := ha.ne'
 
 /-- The numerator of a positive divisor with a positive denominator is positive. -/
@@ -101,29 +113,35 @@ theorem num_ne (b db nb : ℝ) (hb : b * db = nb) (h : b ≠ 0) (hd : db ≠ 0) 
 
 /-! ## Comparisons -/
 
+/-- `≤` cleared, for positive denominators. -/
 theorem le (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : 0 < dl)
     (h₂ : 0 < dr) : l ≤ r ↔ nl * dr ≤ nr * dl := by
   rw [eq_div_of_mul_eq h₁.ne' hl, eq_div_of_mul_eq h₂.ne' hr]
   exact div_le_div_iff₀ h₁ h₂
 
+/-- `<` cleared, for positive denominators. -/
 theorem lt (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : 0 < dl)
     (h₂ : 0 < dr) : l < r ↔ nl * dr < nr * dl := by
   rw [eq_div_of_mul_eq h₁.ne' hl, eq_div_of_mul_eq h₂.ne' hr]
   exact div_lt_div_iff₀ h₁ h₂
 
+/-- `≥` cleared, for positive denominators. -/
 theorem ge (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : 0 < dl)
     (h₂ : 0 < dr) : l ≥ r ↔ nr * dl ≤ nl * dr :=
   le r l dr dl nr nl hr hl h₂ h₁
 
+/-- `>` cleared, for positive denominators. -/
 theorem gt (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : 0 < dl)
     (h₂ : 0 < dr) : l > r ↔ nr * dl < nl * dr :=
   lt r l dr dl nr nl hr hl h₂ h₁
 
+/-- `=` cleared, for nonzero denominators. -/
 theorem eq (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : dl ≠ 0)
     (h₂ : dr ≠ 0) : l = r ↔ nl * dr = nr * dl := by
   rw [eq_div_of_mul_eq h₁ hl, eq_div_of_mul_eq h₂ hr]
   exact div_eq_div_iff h₁ h₂
 
+/-- `≠` cleared, for nonzero denominators. -/
 theorem ne (l r dl dr nl nr : ℝ) (hl : l * dl = nl) (hr : r * dr = nr) (h₁ : dl ≠ 0)
     (h₂ : dr ≠ 0) : l ≠ r ↔ nl * dr ≠ nr * dl :=
   not_congr (eq l r dl dr nl nr hl hr h₁ h₂)
@@ -169,20 +187,31 @@ inductive Sign where
 /-- A side read: `e * den = num` by `proof`, the sign of `den` by `sign`, the estimated degrees
 of the numerator and the denominator, and the number of divisor occurrences. -/
 structure Frac where
+  /-- The numerator. -/
   num : Expr
+  /-- The denominator. -/
   den : Expr
+  /-- A proof of `e * den = num`. -/
   proof : Expr
+  /-- A proof of the sign of `den`. -/
   sign : Expr
+  /-- The estimated degree of the numerator. -/
   numDeg : Nat
+  /-- The estimated degree of the denominator. -/
   denDeg : Nat
+  /-- The number of divisor occurrences read. -/
   count : Nat
 
 /-- What a reading remembers: the context's facts, the sign proof of each divisor, and the
 divisors in the order met. -/
 structure State where
+  /-- The sign facts of the context. -/
   facts : Purify.Facts
+  /-- The sign proof of each divisor, keyed by the divisor and whether `0 <` is needed. -/
   signs : Std.HashMap (Expr × Bool) Expr := {}
+  /-- The divisors, in the order met. -/
   divisors : Array Expr := #[]
+  /-- The estimated degree of each term already read, by pointer. -/
   degrees : Std.HashMap Sym.ExprPtr Nat := {}
 
 /-- A reading of the sides of comparisons. -/
@@ -409,7 +438,9 @@ where
 /-- A goal with denominators cleared: the goal, and the divisors cleared, in the order met, as
 the report shows them. -/
 structure Result where
+  /-- The cleared goal. -/
   goal : MVarId
+  /-- The divisors cleared, as the report shows them. -/
   divisors : Array String
 
 /-- Clear the denominators of the target of `goal`, outside binders after its leading
