@@ -289,9 +289,10 @@ certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
-Root counts at a sample (`Fact`, `RootCount.lean`) are checked over `ℤ` when the stored
+Root counts at a sample (`Fact`, `RootCount.lean`) are first tried over `ℤ` when the stored
 numerators of the first `j` coordinates, for a member of level `j`, are constant polynomials
-(`Fact.checkQ`, `RationalCount.lean`). The exporter stores every coordinate of a rational tuple
+(`Fact.checkQ`, `RationalCount.lean`); the substitution identities above then describe the
+fallback. The exporter stores every coordinate of a rational tuple
 so, and also a rational coordinate in the field of an algebraic tuple. The chain polynomials,
 quotients included, must then have constant coefficients; the remainder identities are checked
 in `ℤ[x]` without the multiples of `m`, and the signs at the bracket ends, at `±∞` and at the
@@ -1362,7 +1363,8 @@ budgets.
 
 Rechecking a proved goal in the kernel took a median 37% of its elaboration
 time. `hexcoverings_replay_profile` splits a refutation's kernel check into its
-parts: on `zankl/gen-15`
+parts (these figures are for root counts checked at the literal sample, `Fact.check`): on
+`zankl/gen-15`
 (`x² = 2 ∧ y² = 3 ∧ x = y`) root-count facts took most of the component time,
 and 424 of the 556 values they check with a nonzero remainder had constant
 remainders, each signed through a Tarski certificate. Signing those directly

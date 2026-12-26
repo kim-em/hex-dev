@@ -96,7 +96,8 @@ Three total helpers of the soundness proof have fallback values, each
   `List.ofFn (bx k y) = y.take k`.
 
 Root counts at a point are checked by `Fact.checkAt`: over `ℤ` (`Fact.checkQ`) when that
-check accepts, which needs the fact's coordinates to be constant polynomials, and otherwise,
+check accepts, which needs the fact's stored coordinate numerators to be constant
+polynomials, and otherwise,
 including when the coordinates are constant but the `ℤ` check declines, by `Fact.check`.
 Both are sound,
 with the same conclusion (`RootCount.lean`, `RationalCount.lean`):
@@ -153,7 +154,9 @@ purification, the search and export took 1.4 to 4.4 s and the kernel check 68
 to 186 s, at a peak resident set size of 16 to 29 GiB. The Laplace estimate
 (hex-coverings § Kernel replay: candidate encodings to benchmark) did not
 predict this cost: their certificates had estimates of 0 to 2625 units, with at
-most two determinants of size 3 or more.
+most two determinants of size 3 or more. These figures are for root counts checked at the
+literal sample (`Fact.check`); at rational coordinates `Point.counts` checks them over `ℤ`
+(`Fact.checkQ`), which they do not reflect.
 
 ## Deferred
 

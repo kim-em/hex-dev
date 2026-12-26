@@ -106,7 +106,7 @@ theorem toR_mul (p q : ZList) : toR (mul p q) = toR p * toR q := by
     simp only [Int.cast_zero, C_0, zero_add]
     ring
 
-theorem toR_derivGo (k : ℕ) (l : ZList) :
+private theorem toR_derivGo (k : ℕ) (l : ZList) :
     toR (derivGo k l) = C (k : ℝ) * toR l + X * derivative (toR l) := by
   induction l generalizing k with
   | nil => simp [derivGo]
@@ -152,7 +152,7 @@ theorem toR_groups {S : List (ℕ × Int)} (hS : DegreeSort.Sorted S) :
       exact ih
 
 /-- The second component of `horner p a d` is `d ^ |p|`. -/
-theorem horner_snd (p : ZList) (a d : Int) : (horner p a d).2 = d ^ p.length := by
+private theorem horner_snd (p : ZList) (a d : Int) : (horner p a d).2 = d ^ p.length := by
   induction p with
   | nil => simp [horner]
   | cons c cs ih =>
@@ -160,7 +160,7 @@ theorem horner_snd (p : ZList) (a d : Int) : (horner p a d).2 = d ^ p.length := 
     rw [e, ih, List.length_cons, pow_succ]
 
 /-- Homogenized Horner: `(horner p a d).1 · d = d ^ |p| · p(a / d)`. -/
-theorem horner_fst (p : ZList) (a d : Int) (hd : (d : ℝ) ≠ 0) :
+private theorem horner_fst (p : ZList) (a d : Int) (hd : (d : ℝ) ≠ 0) :
     ((horner p a d).1 : ℝ) * d = (d : ℝ) ^ p.length * (toR p).eval ((a : ℝ) / d) := by
   induction p with
   | nil => simp [horner]
@@ -193,7 +193,7 @@ theorem sign_evalAt (p : ZList) (a d : Int) (hd : 0 < d) :
     rw [sgn, sgn, sign_mul, sign_pos hd', mul_one]
   rw [h1, h, sgn, sgn, sign_mul, sign_pos (pow_pos hd' _), one_mul]
 
-/-- `evalAt p a d = 0` for `d > 0` exactly when `p` vanishes at `a / d`. -/
+/-- For `d > 0`, `evalAt p a d = 0` implies that `p` vanishes at `a / d`. -/
 theorem evalAt_eq_zero {p : ZList} {a d : Int} (hd : 0 < d) (h : evalAt p a d = 0) :
     (toR p).eval ((a : ℝ) / d) = 0 := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd

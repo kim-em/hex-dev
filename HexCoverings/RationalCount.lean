@@ -199,8 +199,9 @@ def rationalPrefix? (coords : List (ZPoly × Nat)) (j : Nat) : Option (List (Int
 `j` coordinates are constant polynomials, so rational, and every chain polynomial has constant
 coefficients; for a nonzero specialization, the sample's coordinate `j` must also lie inside
 the fact's bracket. When both accept at a sample that `LiteralSample.check` accepts, its counts
-are those of `Fact.check`: both are the true counts (`Fact.checkQ_sound`). The fact's sign witnesses are not read. The denominators are
-read as positive: `Point.counts` checks that before it checks a fact. -/
+are those of `Fact.check`: both are the true counts (`Fact.checkQ_sound`). The fact's sign
+witnesses are not read. The denominators are read as positive: `Point.counts` checks that
+before it checks a fact. -/
 def Fact.checkQ (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) (fact : Fact) :
     Option Count := do
   if !(j ≥ 1 && f.all (fun t => t.1.length == j)) then none

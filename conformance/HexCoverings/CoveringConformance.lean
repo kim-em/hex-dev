@@ -955,8 +955,9 @@ private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1
       let negFirst : Fact := { fd with chain := { fd.chain with steps := match fd.chain.steps with
         | st :: rest => { st with next := -st.next } :: rest
         | [] => [] } }
-      let zeroLast : Fact := { fd with chain := { fd.chain with steps :=
-        fd.chain.steps.dropLast ++ fd.chain.steps.getLast?.toList.map ({ · with nextScale := 0 }) } }
+      let last := fd.chain.steps.getLast?.toList.map ({ · with nextScale := 0 })
+      let zeroLast : Fact :=
+        { fd with chain := { fd.chain with steps := fd.chain.steps.dropLast ++ last } }
       fd.checkQ s.coords 1 f == some count && fd.checkAt s 1 f == some count &&
         flipped.check s 1 f == none && flipped.checkQ s.coords 1 f == some count &&
         flipped.checkAt s 1 f == some count &&

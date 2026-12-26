@@ -687,8 +687,8 @@ theorem count_of_variations {P q : ℝ[X]} {tl : List ℝ[X]}
     (hseq : TauCeti.Sturm.IsSignedRemainderSeq (P :: tl)) (hseed : tl.head?.getD 0 = derivative P)
     {κ : ℝ} (hκ : 0 < κ) (hPq : P = C κ * q) (hq0 : q ≠ 0) {lr b hr : ℝ} (hlb : lr < b)
     (hbh : b < hr) (hPl : P.eval lr ≠ 0) (hPh : P.eval hr ≠ 0) {isRoot : Bool}
-    (hroot : (Tarski.variations (P :: tl) (.finite lr) - Tarski.variations (P :: tl) (.finite hr) = 0 ∧
-        isRoot = false) ∨
+    (hroot : (Tarski.variations (P :: tl) (.finite lr) -
+          Tarski.variations (P :: tl) (.finite hr) = 0 ∧ isRoot = false) ∨
       (Tarski.variations (P :: tl) (.finite lr) - Tarski.variations (P :: tl) (.finite hr) = 1 ∧
         isRoot = true ∧ q.IsRoot b)) :
     Tarski.variations (P :: tl) .negInf - Tarski.variations (P :: tl) .posInf =
@@ -830,7 +830,6 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
   have hq0 : q ≠ 0 := by
     intro h0
     exact (hentry _ (List.mem_cons_self ..)).1 (by change P = 0; rw [hPq, h0, mul_zero])
-  have hroots : P.roots.toFinset = q.roots.toFinset := by rw [hPq, roots_C_mul _ hκκ.ne']
   have heval (t : ℝ) : P.eval t = (κ * κ₁) * q.eval t := by rw [hPq, eval_mul, eval_C]
   -- the bracket sides
   obtain ⟨hlo₁, hlo₂⟩ := eval_dyadicFrac fact.lo θ
