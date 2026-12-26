@@ -252,6 +252,32 @@ error: psatz: the goal is not a universal sentence
 #guard_msgs (whitespace := exact) in
 example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .psatz)
 
+-- `x = 1` and `x = -1` both solve `x² = 1`: the rewritten goal is false, and its negation is
+-- checked.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  the closed computation is false
+Its negation is proved (checked by rcf).
+-/
+#guard_msgs (whitespace := exact) in
+example : ∃! x : ℝ, x ^ 2 = 1 := by rcf
+
+-- False at `a = 1` (two roots) and `a = -1` (none); with the parameter `a` and the quantifier
+-- inside, the false verdict is not verified.
+/--
+error: rcf: no method proved the goal.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  the closed computation is false
+  cad            the goal is false for some value of the parameters
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+The goal may be false: cad reports a false verdict, which was not verified: no counterexample search reads a goal with a quantifier inside.
+-/
+#guard_msgs (whitespace := exact) in
+example (a : ℝ) : ∃! x : ℝ, x ^ 2 = a := by rcf
+
 -- The median `b` is the unique minimizer, but the rewritten goal needs more case splits on `|·|`
 -- than purification allows; the report names the rewriting below its first line.
 /--
