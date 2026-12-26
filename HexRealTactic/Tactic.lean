@@ -16,6 +16,7 @@ public import HexRealTactic.Separate
 public import HexRealTactic.Gauss
 public import HexRealTactic.Transfer
 public import HexRealTactic.Refute
+public import HexRealTactic.ExistsUnique
 
 /-!
 # One real-arithmetic tactic
@@ -1595,34 +1596,42 @@ syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tac
 -- univariate tactic would make it canonical for documentation lookup and hide this docstring.
 attribute [nolint tacticAlt] rcf
 
-/-- The elaborator of `rcf`: elaborate the options and hints, transfer a linear goal over `ℚ` to
+/-- The elaborator of `rcf`: elaborate the options and hints, rewrite each `∃!` of the goal by its
+definition (`ExistsUnique.expandTarget`), transfer a linear goal over `ℚ` to
 `ℝ`, then dispatch the main goal, one conjunct at a time when `splitDispatch` applies. Whether
 it proves the goal or fails, the call leaves the heartbeat counter no further than its limit
 less `reserve`, or than its value when the call began if that is higher (`settled`), so that a
 kernel check's allocations do not leave the counter past the limit for the caller's next step.
-Under `maxHeartbeats 0`, and on an interrupt, the counter is left as it is. -/
+Under `maxHeartbeats 0`, and on an interrupt, the counter is left as it is. A failure on a goal
+whose `∃!` was rewritten carries `ExistsUnique.note` below its first line. -/
 @[tactic rcf] def evalRcf : Tactic := fun stx => settled do
   let (cfg, hints) ← withMainContext do
     let cfg ← elabConfig stx[1]
     let hints ← if stx[2].isNone then pure none else
       some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
     pure (cfg, hints)
-  -- A linear sentence over `ℚ` is replaced by its image over `ℝ`; other `ℚ` goals decline here
-  -- with the reason.
-  let hints ← Rational.transfer? hints
-  withMainContext do
-    let target ← (← getMainGoal).getType
-    -- A goal over `ℕ`, `ℤ` or `ℚ` that no method proved fails with one line naming the type,
-    -- rather than the methods' reports. Runtime exceptions, such as heartbeat exhaustion, and
-    -- interrupts propagate unchanged.
-    try
-      if cfg.method == .auto then
-        if ← splitDispatch cfg stx hints then return
-      dispatch cfg stx hints
-    catch e =>
-      if e.isInterrupt || e.isRuntime then throw e
-      if let some n := numberQuantifier? (← instantiateMVars target) then
-        throwError onlyRealMessage n
-      throw e
+  if ← ExistsUnique.expandTarget then
+    tryCatch (run stx cfg hints) fun e => withMainContext do throw (← ExistsUnique.annotate e)
+  else run stx cfg hints
+where
+  /-- Transfer and dispatch the main goal. -/
+  run (stx : Syntax) (cfg : Config) (hints : Option (Array Expr)) : TacticM Unit := do
+    -- A linear sentence over `ℚ` is replaced by its image over `ℝ`; other `ℚ` goals decline here
+    -- with the reason.
+    let hints ← Rational.transfer? hints
+    withMainContext do
+      let target ← (← getMainGoal).getType
+      -- A goal over `ℕ`, `ℤ` or `ℚ` that no method proved fails with one line naming the type,
+      -- rather than the methods' reports. Runtime exceptions, such as heartbeat exhaustion, and
+      -- interrupts propagate unchanged.
+      try
+        if cfg.method == .auto then
+          if ← splitDispatch cfg stx hints then return
+        dispatch cfg stx hints
+      catch e =>
+        if e.isInterrupt || e.isRuntime then throw e
+        if let some n := numberQuantifier? (← instantiateMVars target) then
+          throwError onlyRealMessage n
+        throw e
 
 end Hex.RealTactic

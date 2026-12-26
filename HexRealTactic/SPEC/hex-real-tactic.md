@@ -284,9 +284,40 @@ skipped and why, and the outcome and wall time of each attempt.
 `set_option trace.rcf.limits true` logs whether each stage runs under a
 heartbeat limit (§ Dispatch).
 
-## Rational goals
+## Unique existence
 
 After the options and hints are elaborated, and before anything else, also
+when a method is pinned, each `∃! x, P x` in the target is rewritten by the
+definition of `ExistsUnique` to `∃ x, P x ∧ ∀ y, P y → y = x`, with `P`
+applied by β-reduction (`ExistsUnique.expandTarget`). Occurrences inside `P`
+are rewritten too. The rewritten target is definitionally equal to the stated
+one, so the proof closes the stated goal with no further step. Hypotheses are
+not rewritten. A target with no `ExistsUnique` is left as it is. Where the
+rewritten quantifiers remain in the formula a method reads, the goal has a
+nested quantifier, so `univariate`, `psatz` and `nra` do not apply to it;
+`virtual_subst` and `cad` remain candidates, under their usual conditions
+(§ Shape pass, § Dispatch), and purification (§ Purification) runs as for any
+goal. Metadata inside the application `ExistsUnique p` is read through. The
+occurrences inside `P` and its domain are rewritten once, before `P` is
+applied to the two witnesses. As in the definition, `P` appears twice in the
+rewritten formula, so `k` nested `∃!` whose innermost body mentions every
+witness give `2 ^ k` copies of that body. The note is inserted into the error's text, so expressions in an
+error keep their text but lose their hover information, and the message keeps
+its outermost tag, such as a named error's. Rendering also drops the mark by
+which Lean leaves unlogged an error that only follows an earlier elaboration
+error, so such an error on a rewritten goal is logged. When `rcf` fails on a rewritten goal, its
+error carries, below its first line,
+
+```
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+```
+
+Interrupts and runtime exceptions, such as heartbeat exhaustion, propagate
+unchanged.
+
+## Rational goals
+
+After the `∃!` rewriting, also
 when a method is pinned, a goal over `ℚ` is replaced by the same sentence
 over `ℝ`. A goal is over `ℚ` when its target contains a binder of type `ℚ`, an `Exists` over `ℚ`,
 or a comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals; the detection visits each distinct
