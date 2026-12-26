@@ -62,11 +62,18 @@ def expandTarget : TacticM Bool := withMainContext do
   replaceMainGoal [← goal.change expanded]
   return true
 
+/-- The outermost tag of `msg`, such as the name of a named error, read through its context
+wrappers. -/
+def tag? : MessageData → Option Name
+  | .tagged t _ => some t
+  | .withContext _ m | .withNamingContext _ m => tag? m
+  | _ => none
+
 /-- `e` with `note` inserted below the first line of its message. Interrupts and runtime
 exceptions, such as heartbeat exhaustion, are returned unchanged. The message is rendered as
 text to find its first line, so expressions in it keep their text but not their hover
-information; `dispatch`'s reports are text already. An error that mentions a synthetic `sorry`
-is returned unchanged. -/
+information; `dispatch`'s reports are text already. The outermost tag of the message is kept
+(`tag?`). An error that mentions a synthetic `sorry` is returned unchanged. -/
 def annotate (e : Exception) : MetaM Exception := do
   if e.isInterrupt || e.isRuntime then return e
   let .error ref msg := e | return e
@@ -77,6 +84,7 @@ def annotate (e : Exception) : MetaM Exception := do
   let (first, rest) := match text.splitOn "\n" with
     | [] => ("", [])
     | l :: ls => (l, ls)
-  return .error ref m!"{"\n".intercalate (first :: note :: rest)}"
+  let out := m!"{"\n".intercalate (first :: note :: rest)}"
+  return .error ref (match tag? msg with | some t => .tagged t out | none => out)
 
 end Hex.RealTactic.ExistsUnique
