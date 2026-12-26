@@ -342,6 +342,31 @@ example : True := by
     liftAt (← `(fun a : ℝ => ∀ x : ℝ, 0 ≤ x * x ∧ x < a)) (← `(fun a : ℝ => ∀ x : ℝ, x < a + 1))
   trivial
 
+/-! A local definition keeps its stored value, also one made by `have`, which the goal cannot
+unfold: a refutation at that value refutes the goal for every value. The evidence names a local
+definition that the instance depends on, and not one it does not. -/
+
+/--
+error: cad: the goal is false
+Its negation is proved (checked by rcf).
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x * x < 0 := by
+  have n : Nat := 0
+  rcf (method := .cad)
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  the closed computation is false
+Counterexample (checked by norm_num): x = 0, with r := 2
+-/
+#guard_msgs in
+example : True := by
+  have r : ℝ := 2
+  have : ∀ x : ℝ, x + r > 3 := by rcf
+  trivial
+
 /-! A goal false without a counterexample, an existential one, is verified by proving its
 negation, the residue, by `rcf`; the trace names the residue. -/
 

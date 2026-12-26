@@ -165,6 +165,13 @@ def shownValue (q : Rat) : String :=
   else s!"= a rational of {a + b + 2} bits near {if q < 0 then "-" else ""}2^{(a : Int) - b}, \
     too large to print"
 
+/-- The value of a local definition as the report shows it: printed, or its size when it prints
+longer than a value at `Coverings.Tactic.printBits` bits would. -/
+def shownTerm (e : Expr) : MetaM String := do
+  let s := toString (← ppExpr e)
+  if s.length ≤ Coverings.Tactic.printBits * 3 / 10 + 2 then return s
+  return s!"a term of {s.length} characters, too large to print"
+
 /-- Run `x`, a kernel check or the proof of a residue, with the `maxHeartbeats` option, which the
 kernel reads, lowered to what is left of the current limit, so that its kernel checks stop within
 it. -/
@@ -249,10 +256,14 @@ def verify (goal : MVarId)
   let mut shown := #[]
   let mut satisfied := #[]
   let mut antecedents := 0
+  let mut definitions := #[]
   for v in vars do
     let name := toString (← ppExpr v)
     match t with
-    | .letE _ _ val b _ => t := b.instantiate1 val
+    | .letE _ _ val b _ =>
+      -- A local definition that the instance depends on is named with its stored value.
+      if b.hasLooseBVar 0 then definitions := definitions.push s!"{name} := {← shownTerm val}"
+      t := b.instantiate1 val
     | .forallE n ty b _ =>
       if let some q := values[v.fvarId!]? then
         let e ← ratExpr q
@@ -313,10 +324,13 @@ def verify (goal : MVarId)
   let parts := satisfied ++ counted
   let tools := if byRcf && byNormNum then "norm_num and rcf"
     else if byRcf then "rcf" else "norm_num"
-  if shown.isEmpty then return .verified s!"Its negation is proved (checked by {tools})." proof
+  let defined := if definitions.isEmpty then ""
+    else s!", with {", ".intercalate definitions.toList}"
+  if shown.isEmpty then
+    return .verified s!"Its negation is proved (checked by {tools}){defined}." proof
   let sat := if parts.isEmpty then "" else s!" (satisfies {", ".intercalate parts.toList})"
-  return .verified s!"Counterexample (checked by {tools}): {", ".intercalate shown.toList}{sat}"
-    proof
+  return .verified s!"Counterexample (checked by {tools}): {", ".intercalate shown.toList}\
+    {defined}{sat}" proof
 
 /-- Check that `goal` is false (see the module docstring): `verify` at `candidate`'s values. -/
 def check (goal : MVarId) (residue : MVarId → Bool → TacticM Bool) : TacticM Outcome :=
