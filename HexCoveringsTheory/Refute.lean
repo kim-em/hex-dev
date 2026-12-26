@@ -7,7 +7,7 @@ module
 
 public import HexCoveringsTheory.Children
 public import HexCoveringsTheory.Conflict
-public import HexCoveringsTheory.RootCount
+public import HexCoveringsTheory.RationalCount
 
 /-!
 # Points and children of a refutation certificate
@@ -21,14 +21,6 @@ public import HexCoveringsTheory.RootCount
 open Polynomial Hex Hex.Coverings TauCeti Set
 
 namespace HexCoveringsTheory
-
-/-- If `fact.check s j f` accepts, the sample `s` has a coordinate at index `j - 1`, the
-coordinate the fact counts roots relative to. -/
-private theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
-    (h : fact.check s j f = some c) : j - 1 < s.coords.length := by
-  cases hcj : s.coords[j - 1]? with
-  | none => simp [Fact.check, hcj] at h
-  | some _ => exact (List.getElem?_eq_some_iff.1 hcj).1
 
 /-- If `l.mapM g = some l'`, every `b ∈ l'` comes from some `a ∈ l` with `g a = some b`. -/
 theorem mem_of_mapM {α β : Type*} {g : α → Option β} :
@@ -63,12 +55,12 @@ theorem Point.counts_sound {p : Cert.Point} {cs : Cert.Counts} (h : p.counts = s
     simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hfa
     obtain ⟨c', hc', h1, h2, h3⟩ := hfa
     subst j' f' c'
-    obtain ⟨hj, harity⟩ := Fact.check_arity hc'
-    have hlt := Fact.check_coord hc'
+    obtain ⟨hj, harity⟩ := Fact.checkAt_arity hc'
+    have hlt := Fact.checkAt_coord hc'
     set y := samplePoint p.sample.coords θ
     have hylen : y.length = p.sample.coords.length := by simp [y, samplePoint]
     have htake : (y.take (j - 1)).length = j - 1 := by simp; omega
-    obtain ⟨b, hb, hcount⟩ := Fact.check_sound hI hθ hcs hc' (fibre f (y.take (j - 1)))
+    obtain ⟨b, hb, hcount⟩ := Fact.checkAt_sound hI hθ hcs hc' (fibre f (y.take (j - 1)))
       (eval_fibre fun u hu ↦ by rw [htake, harity u hu]; omega)
     have hbd : y.getD (j - 1) 0 = b := by rw [List.getD_eq_getElem?_getD, show y[j - 1]? = some b from hb]; rfl
     refine ⟨hj, by omega, harity, ?_⟩

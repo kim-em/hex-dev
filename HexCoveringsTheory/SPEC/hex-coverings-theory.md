@@ -95,6 +95,36 @@ Three total helpers of the soundness proof have fallback values, each
   `k ≤ y.length`, under which `ofFn_bx` reduces the read to the prefix,
   `List.ofFn (bx k y) = y.take k`.
 
+Root counts at a point are checked by `Fact.checkAt`: over `ℤ` (`Fact.checkQ`) when that
+check accepts, which needs the fact's coordinates to be constant polynomials, and otherwise,
+including when the coordinates are constant but the `ℤ` check declines, by `Fact.check`.
+Both are sound,
+with the same conclusion (`RootCount.lean`, `RationalCount.lean`):
+
+```lean
+theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
+    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
+    {j : ℕ} {f : KPoly} {fact : Fact} {c : Count} (h : fact.check s j f = some c)
+    (q : ℝ[X]) (hq : ∀ t, q.eval t =
+      Kernel.evalPoly ((samplePoint s.coords θ).take (j - 1) ++ [t]) f) :
+    ∃ b, (samplePoint s.coords θ)[j - 1]? = some b ∧ (c.zero = true ↔ q = 0) ∧
+      (q ≠ 0 → c.total = q.roots.toFinset.card ∧
+        c.below = (q.roots.toFinset.filter (· < b)).card ∧ (c.isRoot = true ↔ q.IsRoot b))
+
+theorem Fact.checkQ_sound {coords : List (ZPoly × ℕ)} (hcs : ∀ c ∈ coords, 0 < c.2) (θ : ℝ)
+    {j : ℕ} {f : KPoly} {fact : Fact} {c : Count} (h : fact.checkQ coords j f = some c)
+    (q : ℝ[X]) (hq : ∀ t, q.eval t =
+      Kernel.evalPoly ((samplePoint coords θ).take (j - 1) ++ [t]) f) :
+    ∃ b, (samplePoint coords θ)[j - 1]? = some b ∧ (c.zero = true ↔ q = 0) ∧
+      (q ≠ 0 → c.total = q.roots.toFinset.card ∧
+        c.below = (q.roots.toFinset.filter (· < b)).card ∧ (c.isRoot = true ↔ q.IsRoot b))
+```
+
+`Fact.checkQ_sound` holds at every `θ`, since the coordinates it reads do not depend on `θ`.
+Both proofs read the counts off the sign variations of a signed remainder sequence by one
+lemma, `count_of_variations`. `Fact.checkAt_sound`, with the hypotheses of
+`Fact.check_sound`, gives `Point.counts_sound` (`Refute.lean`).
+
 The per-level results that the CAD soundness proof reuses are public and
 in the `HexCoveringsTheory` namespace. They are `PathGood`, `projection_signInvariant`,
 `PathGood.snoc`, `child_valid`, `child_good`, `child_nonempty` and

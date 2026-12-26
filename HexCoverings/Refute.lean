@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Model
-public import HexCoverings.RootCount
+public import HexCoverings.RationalCount
 public import HexMvPoly.Structural
 
 @[expose] public section
@@ -120,10 +120,12 @@ end
 /-- Checked counts of a point. -/
 abbrev Counts := List (Nat × KPoly × Count)
 
-/-- The point's sample is well formed and every fact checks. -/
+/-- The point's sample is well formed and every fact checks (`Fact.checkAt`): over `ℤ` when the
+stored numerators it reads are constant and the integer check accepts, and otherwise at the
+literal sample. -/
 def Point.counts (p : Point) : Option Counts :=
   if p.sample.check then
-    p.facts.mapM fun (j, f, fa) => (fa.check p.sample j f).map fun c => (j, f, c)
+    p.facts.mapM fun (j, f, fa) => (fa.checkAt p.sample j f).map fun c => (j, f, c)
   else none
 
 /-- The count of member `f` of level `j`. -/

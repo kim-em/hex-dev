@@ -289,6 +289,17 @@ certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
+Root counts at a sample (`Fact`, `RootCount.lean`) are checked over `ℤ` when the stored
+numerators of the first `j` coordinates, for a member of level `j`, are constant polynomials
+(`Fact.checkQ`, `RationalCount.lean`). The exporter stores every coordinate of a rational tuple
+so, and also a rational coordinate in the field of an algebraic tuple. The chain polynomials,
+quotients included, must then have constant coefficients; the remainder identities are checked
+in `ℤ[x]` without the multiples of `m`, and the signs at the bracket ends, at `±∞` and at the
+sample coordinate are computed from the integer polynomials, so the fact's sign witnesses are
+not read. `Point.counts` checks each fact by `Fact.checkAt`, which retries at the literal
+sample (`Fact.check`) whenever `Fact.checkQ` returns `none`, so a certificate may mix rational
+and algebraic samples, and a fact `Fact.check` accepts is accepted.
+
 `exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
 Except String LiteralSample` produces this data from a search sample. Its
 budgeted callers, `modelCert` and, through the ticked form `exportSampleM`,
