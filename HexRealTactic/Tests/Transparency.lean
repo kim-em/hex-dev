@@ -9,8 +9,9 @@ public import HexRealTactic
 
 /-! # Tests of `rcf` under reducible transparency
 
-`rcf` raises the caller's transparency to default, so it proves the same goals, and reports the
-same failures, when the caller runs at reducible transparency, as `simp`'s discharger does. -/
+`rcf` raises the caller's transparency to at least default, so it proves the same goals, and
+reports the same failures, when the caller runs at reducible transparency, as `simp`'s
+discharger does. -/
 
 namespace Hex.RealTactic.Tests
 
@@ -33,6 +34,25 @@ example : ∀ x : ℝ, x ^ 2 - 2 * x + 1 ≥ 0 := by with_reducible rcf (method 
 example (f : ℝ → ℝ) (h : ∀ y, 0 ≤ y → f y = 1) : ∀ x : ℝ, f (x ^ 2 + 1) = 1 := by
   intro x
   simp (disch := rcf) [h]
+
+/-! ## The transparency inside `rcf`
+
+The hint is elaborated inside the call, so it sees the call's transparency: default for a
+reducible caller, and the caller's own for one above default. -/
+
+open Lean Meta in
+set_option linter.unusedTactic false in
+/-- info: Lean.Meta.TransparencyMode.default -/
+#guard_msgs in
+example (x : ℝ) (h : 0 < x) : 0 < 2 * x := by
+  with_reducible rcf [by (run_tac do logInfo m!"{repr (← getTransparency)}"); exact h]
+
+open Lean Meta in
+set_option linter.unusedTactic false in
+/-- info: Lean.Meta.TransparencyMode.all -/
+#guard_msgs in
+example (x : ℝ) (h : 0 < x) : 0 < 2 * x := by
+  with_unfolding_all rcf [by (run_tac do logInfo m!"{repr (← getTransparency)}"); exact h]
 
 /-! ## A false goal
 
