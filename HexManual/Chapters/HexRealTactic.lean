@@ -103,6 +103,7 @@ error: rcf: the goal is false, so no further method was
   univariate  the existential sentence is false.
   Every relevant decomposition cell was checked and
   found false, so there is no witness
+Its negation is proved (checked by rcf).
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ x : ℝ, x * x < 0 := by
@@ -565,8 +566,10 @@ The exceptions to the degree bound of virtual substitution are described in
 The options are:
 
 * `rcf (method := .m)` runs only the method `m`, even where the shape check
-  would skip it, and reports that method's own error. It takes precedence
-  over `methods`.
+  would skip it, and reports that method's own error. A false verdict is
+  checked as in dispatch: the report adds the evidence when it is verified,
+  and says that it was not verified otherwise. It takes precedence over
+  `methods`.
 * `rcf (methods := [.m₁, …])` restricts the methods that dispatch may try.
   The order stays the dispatch order.
 * `rcf [h₁, …]` gives the hints (see

@@ -27,6 +27,7 @@ counterexample), not from running `rcf`.
 - `rcf (separate := false)`, in `Coefficients.lean`, where closed comparisons with coefficients
   such as `√2` can be separated;
 - goals over `ℚ` (§ Rational goals);
+- goals with `∃!`, rewritten by the definition of `ExistsUnique` (§ Unique existence);
 - universal conjunctions, proved one conjunct at a time;
 - `shape`, the shape pass: block, nesting, quantifier count, non-polynomial term;
 - purification of interpreted, bounded and opaque terms, and `Purify.closedValue?`, its scalar
@@ -209,6 +210,92 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 > 0 := by rcf
 #guard_msgs (substring := true) in
 example : (0 : ℕ) = 1 := by rcf
 
+/-! ## Unique existence -/
+
+#guard_msgs in
+/-- `a * x + b = 0` with `a ≠ 0` has the one solution `x = -b / a`. -/
+public theorem linear_unique (a b : ℝ) (ha : a ≠ 0) : ∃! x : ℝ, a * x + b = 0 := by rcf
+
+-- Every occurrence is rewritten, in a conjunction and nested: `x = -a` and `x = a / 2`; and
+-- `y = 1` forces `x = -1`.
+#guard_msgs in
+example (a : ℝ) : (∃! x : ℝ, x + a = 0) ∧ ∃! x : ℝ, 2 * x = a := by rcf
+
+#guard_msgs in
+example : ∃! x : ℝ, ∃! y : ℝ, x + y = 0 ∧ y = 1 := by rcf
+
+-- Metadata inside the application `ExistsUnique p`, as a metaprogram may leave it, is read
+-- through: `x = -1`.
+#guard_msgs in
+example : ∃! x : ℝ, x + 1 = 0 := by
+  run_tac do
+    let g ← Lean.Elab.Tactic.getMainGoal
+    let .app (.app f α) p ← g.getType | throwError "unexpected goal"
+    Lean.Elab.Tactic.replaceMainGoal
+      [← g.replaceTargetDefEq (.app (.mdata {} (.app f α)) p)]
+  rcf
+
+-- The pinned path rewrites too: `x³ + x` is strictly increasing and unbounded both ways.
+#guard_msgs in
+example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .cad)
+
+-- Over `ℚ`, the rewriting comes before the transfer to `ℝ`: `x = -1`.
+#guard_msgs in
+example : ∃! x : ℚ, x + 1 = 0 := by rcf
+
+-- A pinned method's failure carries the note too: the rewritten goal has an `∃`, which `psatz`
+-- does not read.
+/--
+error: psatz: the goal is not a universal sentence
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+-/
+#guard_msgs (whitespace := exact) in
+example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .psatz)
+
+-- `x = 1` and `x = -1` both solve `x² = 1`: the rewritten goal is false, and its negation is
+-- checked.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  the closed computation is false
+Its negation is proved (checked by rcf).
+-/
+#guard_msgs (whitespace := exact) in
+example : ∃! x : ℝ, x ^ 2 = 1 := by rcf
+
+-- False at `a = 1` (two roots) and `a = -1` (none); with the parameter `a` and the quantifier
+-- inside, the false verdict is not verified.
+/--
+error: rcf: no method proved the goal.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  the closed computation is false
+  cad            the goal is false for some value of the parameters
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+The goal may be false: cad reports a false verdict, which was not verified: no counterexample search reads a goal with a quantifier inside.
+-/
+#guard_msgs (whitespace := exact) in
+example (a : ℝ) : ∃! x : ℝ, x ^ 2 = a := by rcf
+
+-- The median `b` is the unique minimizer, but the rewritten goal needs more case splits on `|·|`
+-- than purification allows; the report names the rewriting below its first line.
+/--
+error: rcf: no method proved the goal.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  unsupported polynomial expression: `abs` is not a polynomial operation
+                   |m - a|
+  cad            unsupported polynomial expression: `abs` is not a polynomial operation
+                   |m - a|
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 4
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+  purification  expanding |·|, max and min under binders needs more case splits than allowed: at most 4 along one branch of a comparison and 64 copies of comparisons
+-/
+#guard_msgs (whitespace := exact) in
+example (a b c : ℝ) (hab : a ≤ b) (hbc : b ≤ c) :
+    ∃! m : ℝ, ∀ x : ℝ, |m - a| + |m - b| + |m - c| ≤ |x - a| + |x - b| + |x - c| := by rcf
+
 section Front
 
 open Lean Meta
@@ -354,9 +441,9 @@ run_meta do
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, x ^ 2 > 1 := by rcf
 
--- A hint keeps the false verdict from ending dispatch (line 359), so the report is the
--- all-failed one (lines 388–394).
-/-- error: rcf: no method proved the goal -/
+-- A hint keeps the false verdict from ending dispatch (line 359), so every method runs; the
+-- report says that the goal is false once a counterexample checks on the goal as stated.
+/-- error: rcf: the goal is false. -/
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, x ^ 2 > 1 := by rcf [show (0 : ℝ) ≤ 1 by norm_num]
 
@@ -527,9 +614,10 @@ run_meta do
 
 -- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
 -- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
--- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445). The
--- SPEC promises the names; the check also relies on the model printing each coordinate as a
--- `y = ` or `x = ` fragment.
+-- goal is false at `x = 0`, `y = -1`, and the verdict ends dispatch (§ Dispatch, line 445) once
+-- the counterexample, which assigns every variable of the goal, checks. The SPEC promises the
+-- names; the check also relies on the model printing each coordinate as a `y = ` or `x = `
+-- fragment.
 open Lean Elab Command in
 run_cmd do
   let saved ← get
@@ -538,8 +626,12 @@ run_cmd do
   set saved
   unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
     throwError "no false verdict ending dispatch: {texts}"
-  unless texts.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
-  if texts.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
+  let rows := (texts.flatMap (·.splitOn "\n")).filter (·.contains "search found a counterexample")
+  unless rows.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
+  if rows.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
+  -- The binders of the quoted goal are hygienic, so their names carry `✝`.
+  unless texts.any (·.contains "Counterexample (checked by norm_num): x✝ = 0, y✝ = ") do
+    throwError "the counterexample does not assign the eliminated `x`: {texts}"
 
 -- The constraint of a purified `|x|` is a disjunction of equations, which splits the goal
 -- (lines 477–486): on each side `|x|² = x²`.
@@ -775,15 +867,17 @@ run_cmd do
     throwError "no decline: {texts}"
 
 -- The cleared goal is equivalent to the goal, so its false verdict is reported as one about the
--- goal: for `a > 0`, `1 / a ≤ 0` is `1 ≤ 0 * a`, false at `a = 1`.
+-- goal: for `a > 0`, `1 / a ≤ 0` is `1 ≤ 0 * a`, false at `a = 1`, and the counterexample checks.
 open Lean Elab Command in
 run_cmd do
   let texts ← messagesOf (← `(command|
     example (a : ℝ) (ha : 0 < a) : 1 / a ≤ 0 := by rcf (purify := false)))
   unless texts.any (·.contains "After clearing denominators (by a") do
     throwError "no cleared attempts: {texts}"
-  unless texts.any (·.contains "The goal may be false: nra reports a false verdict") do
+  unless texts.any (·.contains "rcf: the goal is false.") do
     throwError "no false verdict: {texts}"
+  unless texts.any (·.contains "Counterexample (checked by norm_num): a✝ = 1 (satisfies ha✝)") do
+    throwError "no counterexample: {texts}"
 
 -- With no hypothesis the sign `0 < x² + 1` is the divisor's own, and the false verdict on the
 -- cleared goal ends dispatch: `1 / (x² + 1) > 1` is `x² + 1 < 1`, false at every `x`.
@@ -825,5 +919,9 @@ end Front
 /-- info: 'Hex.RealTactic.Conformance.sq_continuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sq_continuous
+
+/-- info: 'Hex.RealTactic.Conformance.linear_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms linear_unique
 
 end Hex.RealTactic.Conformance

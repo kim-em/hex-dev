@@ -19,6 +19,7 @@ set_option rcf.times false
 error: rcf: the goal is false, so no further method was tried.
   univariate  the existential sentence is false. Every relevant decomposition
               cell was checked and found false, so there is no witness
+Its negation is proved (checked by rcf).
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf

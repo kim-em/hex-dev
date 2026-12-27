@@ -61,6 +61,21 @@ Covered edge cases:
 - an equal pair and a member constant in the main variable under `cross`;
 - a member nullified over the base, `x z + y` over `x = y = 0`, with chain
   points of another member.
+
+Root counts over `ℤ` (`Fact.checkQ`, `Fact.checkAt`):
+- a rational-only certificate, the covering characterization of
+  `x² + y² + z² < 1 ∧ x + y + z > 2` with every sample at `m = t`: every fact is checked over
+  `ℤ`, with the counts of `Fact.check`;
+- a mixed certificate, the covering characterization of `x² + y² < 2 ∧ x y > 1`, with rational
+  and algebraic samples: the facts with rational coordinates are checked over `ℤ`, including
+  some at an algebraic sample, and the others by `Fact.check`, all with the counts of
+  `Fact.check`;
+- an algebraic-only fact, of `x² - 2` at `x = √2`: `Fact.checkQ` declines and `Fact.checkAt`
+  falls back to `Fact.check`;
+- the `ℤ` check reads no sign witness: at `x = 1`, the fact of `(x - 1)²(x - 3)` with its
+  witnesses' signs negated fails `Fact.check` and passes `Fact.checkQ` with the true counts,
+  while a negated first remainder fails both; with the last step's `nextScale` zero, which
+  `Fact.check` allows for a zero remainder, `Fact.checkQ` declines and `Fact.checkAt` falls back.
 -/
 
 open Hex Hex.RealFormula Hex.Coverings
@@ -861,3 +876,91 @@ info: "refutation export failed: projection coefficients (uninterruptible-evalua
   | .unsat t => (Cert.refutation chain45 t { projectionSize := 1 }).isNone &&
       (Cert.refutation chain45 t).isSome
   | _ => false
+
+/-! # Root counts over `ℤ` -/
+
+/-- Every fact of every point of a covering certificate, with the point's sample. -/
+private partial def allFacts : Covering.Cover → List (LiteralSample × Nat × KPoly × Fact)
+  | .mk _ _ chain children _ _ =>
+    let pts := chain.map (·.point) ++ children.map fun
+      | .conflict _ _ p _ => p
+      | .split _ _ p _ => p
+    pts.flatMap (fun p => p.facts.map fun (j, f, fa) => (p.sample, j, f, fa)) ++
+      children.flatMap fun
+        | .split _ _ _ c => allFacts c
+        | _ => []
+
+/-- `Fact.checkAt` gives the counts of `Fact.check`. -/
+private def agrees (e : LiteralSample × Nat × KPoly × Fact) : Bool :=
+  let (s, j, f, fa) := e
+  fa.checkAt s j f == fa.check s j f && (fa.check s j f).isSome
+
+/-- The fact is checked over `ℤ`. -/
+private def overZ (e : LiteralSample × Nat × KPoly × Fact) : Bool :=
+  let (s, j, f, fa) := e
+  (fa.checkQ s.coords j f).isSome
+
+private def ball : QF 3 := .and (.atom ⟨x3 * x3 + y3 * y3 + z3 * z3 - c3 1, .lt⟩)
+  (.atom ⟨x3 + y3 + z3 - c3 2, .gt⟩)
+
+private def hyperbola : QF 2 :=
+  .and (.atom ⟨x * x + y * y - c 2, .lt⟩) (.atom ⟨x * y - c 1, .gt⟩)
+
+#guard match certOf ball .covering with
+  | some cert =>
+    ok ball cert && (allFacts cert).all fun e => agrees e && overZ e && e.1.m.size == 2
+  | none => false
+
+#guard match certOf hyperbola .covering with
+  | some cert =>
+    let fs := allFacts cert
+    ok hyperbola cert && fs.all agrees && fs.any (!overZ ·) &&
+      fs.any fun e => e.1.m.size > 2 && overZ e
+  | none => false
+
+-- The kernel evaluates the `ℤ` operations as `Point.counts` runs them in `nra`'s check (the
+-- `#guard`s above and below run compiled code): homogenized Horner, trimming and
+-- specialization, here of `(3x - 1) y³ + (x + 1) y² + 1` at `x = 1/3`, which sums terms of
+-- one degree, cancels the leading coefficient and leaves a gap.
+example : ZList.evalAt [-1, 0, 1] 3 2 = 5 := by decide
+example : ZList.trim [1, 0, 2, 0, 0] = [1, 0, 2] := by decide
+example : ZList.specialize [(1, 3)] 2
+    [([1, 3], 3), ([0, 3], -1), ([1, 2], 1), ([0, 2], 1), ([0, 0], 1)] = [3, 0, 4] := by decide
+
+private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1]))[1]!
+
+#guard
+  let p := x1 * x1 - c1 2
+  let f := Cert.toK 1 p
+  let count : Count := { zero := false, total := 2, below := 1, isRoot := true }
+  match exportSample #[sqrt2] with
+  | .ok s => match Cert.factOf s #[sqrt2] 1 p (rootsOver #[] p) 64 with
+    | .ok fact => s.m.size == 3 && s.check && fact.checkQ s.coords 1 f == none &&
+        fact.check s 1 f == some count && fact.checkAt s 1 f == some count
+    | .error _ => false
+  | .error _ => false
+
+#guard match oneSample with
+  | none => false
+  | some s =>
+    let k (n : Int) : RealFormula.Poly 1 := MvPoly.C n
+    let double := (x1 - k 1) * (x1 - k 1) * (x1 - k 3)
+    let f := Cert.toK 1 double
+    let count : Count := { zero := false, total := 2, below := 0, isRoot := true }
+    match Cert.factOf s #[RealAlgebraicNumber.ofRat 1] 1 double (rootsOver #[] double) 64 with
+    | .ok fd =>
+      let neg (w : SignWitness) : SignWitness := { w with sign := -w.sign }
+      let flipped : Fact :=
+        { fd with loSigns := fd.loSigns.map neg, hiSigns := fd.hiSigns.map neg }
+      let negFirst : Fact := { fd with chain := { fd.chain with steps := match fd.chain.steps with
+        | st :: rest => { st with next := -st.next } :: rest
+        | [] => [] } }
+      let last := fd.chain.steps.getLast?.toList.map ({ · with nextScale := 0 })
+      let zeroLast : Fact :=
+        { fd with chain := { fd.chain with steps := fd.chain.steps.dropLast ++ last } }
+      fd.checkQ s.coords 1 f == some count && fd.checkAt s 1 f == some count &&
+        flipped.check s 1 f == none && flipped.checkQ s.coords 1 f == some count &&
+        flipped.checkAt s 1 f == some count &&
+        negFirst.checkQ s.coords 1 f == none && negFirst.checkAt s 1 f == none &&
+        zeroLast.checkQ s.coords 1 f == none && zeroLast.checkAt s 1 f == some count
+    | .error _ => false

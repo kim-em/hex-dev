@@ -154,7 +154,8 @@ real quantifiers `∀ x : ℝ` and `∃ x : ℝ`. Bounded quantifiers are read a
 guarded ones: `∀ x > 0, p x` as `∀ x, x > 0 → p x`, and
 `∃ x ∈ Set.Ioc a b, p x` as `∃ x, (a < x ∧ x ≤ b) ∧ p x`, and similarly for
 `Set.Icc`, `Set.Ioo`, `Set.Ioi` and the other intervals, provided the bounds
-are terms.
+are terms. Unique existence is read by its definition: `∃! x, p x` as
+`∃ x, p x ∧ ∀ y, p y → y = x`, in the goal but not in hypotheses.
 
 ```lean
 example : ∀ x > (0 : ℝ), x ^ 3 > 0 := by

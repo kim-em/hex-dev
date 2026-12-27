@@ -9,6 +9,7 @@ public import HexRealTactic.Tests.Powers
 public import HexRealTactic.Tests.Methods
 public import HexRealTactic.Tests.Hypotheses
 public import HexRealTactic.Tests.Sharing
+public import HexRealTactic.Tests.Transparency
 
 /-!
 # Tests of the `rcf` front-end

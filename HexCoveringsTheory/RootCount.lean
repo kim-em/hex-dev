@@ -260,7 +260,7 @@ end BPoly
 /-- Splitting off the last coordinate: a monomial at `y ++ [t]` is its value at `y`, with exponents
 truncated to `y.length`, times `t` raised to the exponent in position `y.length`, which defaults to
 `0`. -/
-private theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
+theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
     MvPoly.Kernel.evalMono (y ++ [t]) e =
       MvPoly.Kernel.evalMono y (e.take y.length) * t ^ (e.getD y.length 0) := by
   induction y generalizing e with
@@ -677,6 +677,84 @@ theorem eval_dyadicFrac (q : Dyadic) (θ : ℝ) :
   push_cast
   rw [Rat.cast_def]
 
+/-- **Counts from sign variations.** Let `P :: tl` be a signed remainder sequence seeded by the
+derivative of `P`, a positive multiple of a nonzero `q`, and let `lo < b < hi` with `P` nonzero at
+`lo` and `hi`. Write `V` for the sign variations of the sequence. Then `V(-∞) - V(+∞)` is the
+number of distinct real roots of `q`. If `V(lo) - V(hi) = 0` (and `isRoot` is false), or
+`V(lo) - V(hi) = 1`, `b` is a root of `q` and `isRoot` is true, then `V(-∞) - V(lo)` is the number
+of roots below `b` and `isRoot` says whether `b` is a root. -/
+theorem count_of_variations {P q : ℝ[X]} {tl : List ℝ[X]}
+    (hseq : TauCeti.Sturm.IsSignedRemainderSeq (P :: tl)) (hseed : tl.head?.getD 0 = derivative P)
+    {κ : ℝ} (hκ : 0 < κ) (hPq : P = C κ * q) (hq0 : q ≠ 0) {lr b hr : ℝ} (hlb : lr < b)
+    (hbh : b < hr) (hPl : P.eval lr ≠ 0) (hPh : P.eval hr ≠ 0) {isRoot : Bool}
+    (hroot : (Tarski.variations (P :: tl) (.finite lr) -
+          Tarski.variations (P :: tl) (.finite hr) = 0 ∧ isRoot = false) ∨
+      (Tarski.variations (P :: tl) (.finite lr) - Tarski.variations (P :: tl) (.finite hr) = 1 ∧
+        isRoot = true ∧ q.IsRoot b)) :
+    Tarski.variations (P :: tl) .negInf - Tarski.variations (P :: tl) .posInf =
+        q.roots.toFinset.card ∧
+      Tarski.variations (P :: tl) .negInf - Tarski.variations (P :: tl) (.finite lr) =
+        (q.roots.toFinset.filter (· < b)).card ∧ (isRoot = true ↔ q.IsRoot b) := by
+  have hroots : P.roots.toFinset = q.roots.toFinset := by rw [hPq, roots_C_mul _ hκ.ne']
+  have hP0 : P ≠ 0 := by rw [hPq]; exact mul_ne_zero (C_ne_zero.2 hκ.ne') hq0
+  have hseed' : TauCeti.Sturm.IsTarskiSeed P 1 (tl.head?.getD 0) := by
+    rw [hseed]
+    exact TauCeti.Sturm.IsTarskiSeed.of_identity 1 1 0 one_pos one_pos (by simp)
+  have hvar := Tarski.variation_eq P 1 _ hseq hseed'
+  have h1 := hvar .negInf .posInf trivial (by simp) (by simp)
+  have h2 := hvar .negInf (.finite lr) trivial (by simp) (by simpa using hPl)
+  have h3 := hvar (.finite lr) (.finite hr) (hlb.trans hbh) (by simpa using hPl)
+    (by simpa using hPh)
+  rw [Tarski.rootSum_one] at h1 h2 h3
+  have hR1 : (Tarski.rootsIn P .negInf .posInf).card = q.roots.toFinset.card := by
+    rw [← hroots]
+    congr 1
+    ext r
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hR2 : Tarski.rootsIn P .negInf (.finite lr) = q.roots.toFinset.filter (· < lr) := by
+    rw [← hroots]
+    ext r
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hmem3 (r : ℝ) : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) ↔
+      r ∈ q.roots.toFinset ∧ lr < r ∧ r < hr := by
+    rw [← hroots]
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hlR : lr ∉ q.roots.toFinset := by
+    rw [← hroots, Multiset.mem_toFinset, mem_roots hP0]
+    exact hPl
+  have hbelow (hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b) :
+      Tarski.variations (P :: tl) .negInf - Tarski.variations (P :: tl) (.finite lr) =
+        (q.roots.toFinset.filter (· < b)).card := by
+    rw [filter_lt_eq hlR hlb hbh hB, ← hR2]
+    omega
+  have htotal : Tarski.variations (P :: tl) .negInf - Tarski.variations (P :: tl) .posInf =
+      q.roots.toFinset.card := by
+    omega
+  rcases hroot with ⟨h0, rfl⟩ | ⟨hone, rfl, hqb⟩
+  · have hempty : Tarski.rootsIn P (.finite lr) (.finite hr) = ∅ := by
+      rw [← Finset.card_eq_zero]
+      omega
+    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+      intro r hr' h1 h2
+      have : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+      simp [hempty] at this
+    refine ⟨htotal, hbelow hB, ?_⟩
+    simp only [Bool.false_eq_true, false_iff]
+    intro hroot
+    have : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+      (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hroot), hlb, hbh⟩
+    simp [hempty] at this
+  · have hcard : (Tarski.rootsIn P (.finite lr) (.finite hr)).card = 1 := by omega
+    obtain ⟨x, hxs⟩ := Finset.card_eq_one.1 hcard
+    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+      intro r hr' h1 h2
+      have hr3 : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+      have hb3 : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+        (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hqb), hlb, hbh⟩
+      rw [hxs, Finset.mem_singleton] at hr3 hb3
+      rw [hr3, hb3]
+    exact ⟨htotal, hbelow hB, by simpa using hqb⟩
+
 /-- A checked fact is about a member of level `j ≥ 1` with exponent lists of length `j`. -/
 theorem Fact.check_arity {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
     (h : fact.check s j f = some c) : 1 ≤ j ∧ ∀ u ∈ f, u.1.length = j := by
@@ -752,7 +830,6 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
   have hq0 : q ≠ 0 := by
     intro h0
     exact (hentry _ (List.mem_cons_self ..)).1 (by change P = 0; rw [hPq, h0, mul_zero])
-  have hroots : P.roots.toFinset = q.roots.toFinset := by rw [hPq, roots_C_mul _ hκκ.ne']
   have heval (t : ℝ) : P.eval t = (κ * κ₁) * q.eval t := by rw [hPq, eval_mul, eval_C]
   -- the bracket sides
   obtain ⟨hlo₁, hlo₂⟩ := eval_dyadicFrac fact.lo θ
@@ -822,10 +899,6 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
   -- Sturm–Tarski
   have hcs' : (hd₀ :: tl).map (BPoly.spec θ ·.1) = P :: tl.map (BPoly.spec θ ·.1) := rfl
   rw [hcs'] at hseq
-  have hseed' : TauCeti.Sturm.IsTarskiSeed P 1 ((tl.map (BPoly.spec θ ·.1)).head?.getD 0) := by
-    rw [hseed]
-    exact TauCeti.Sturm.IsTarskiSeed.of_identity 1 1 0 one_pos one_pos (by simp)
-  have hvar := Tarski.variation_eq P 1 _ hseq hseed'
   have hNeg : signVar (signsNegInf (hd₀ :: tl)) =
       Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) .negInf := by
     rw [signVar_negInf hentry, hcs']; rfl
@@ -839,55 +912,14 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
       ((P :: tl.map (BPoly.spec θ ·.1)).map (eval x)).map sgn by simp [P], signVar_sgn]
     change _ = TauCeti.Sturm.signVariationsAt _ x
     rw [TauCeti.Sturm.signVariationsAt_def]
-  have h1 := hvar .negInf .posInf trivial (by simp) (by simp)
-  have h2 := hvar .negInf (.finite lr) trivial (by simp) (by simpa using hPl)
-  have h3 := hvar (.finite lr) (.finite hr) (hlb.trans hbh) (by simpa using hPl)
-    (by simpa using hPh)
-  rw [Tarski.rootSum_one] at h1 h2 h3
-  rw [← hNeg, ← hPos] at h1
-  rw [← hNeg, ← hfin lr lo hlo'] at h2
-  rw [← hfin lr lo hlo', ← hfin hr hi hhi'] at h3
-  have hR1 : (Tarski.rootsIn P .negInf .posInf).card = q.roots.toFinset.card := by
-    rw [← hroots]
-    congr 1
-    ext r
-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
-  have hR2 : Tarski.rootsIn P .negInf (.finite lr) = q.roots.toFinset.filter (· < lr) := by
-    rw [← hroots]
-    ext r
-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
-  have hmem3 (r : ℝ) : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) ↔
-      r ∈ q.roots.toFinset ∧ lr < r ∧ r < hr := by
-    rw [← hroots]
-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
-  have hlR : lr ∉ q.roots.toFinset := by
-    rw [← hroots, Multiset.mem_toFinset, mem_roots (hentry _ (List.mem_cons_self ..)).1]
-    exact hPl
-  have hbelow (hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b) :
-      signVar (signsNegInf (hd₀ :: tl)) - signVar lo =
-        (q.roots.toFinset.filter (· < b)).card := by
-    rw [filter_lt_eq hlR hlb hbh hB, ← hR2]
-    omega
-  have htotal : signVar (signsNegInf (hd₀ :: tl)) - signVar ((hd₀ :: tl).map (·.2)) =
-      q.roots.toFinset.card := by
-    omega
+  have hcount (isRoot : Bool) := count_of_variations (isRoot := isRoot) hseq
+    (by simpa using hseed) hκκ hPq hq0 hlb hbh hPl hPh
+  simp only [← hNeg, ← hPos, ← hfin lr lo hlo', ← hfin hr hi hhi'] at hcount
   by_cases h0 : (signVar lo - signVar hi == 0) = true
   · rw [ite_eq_left h0] at h
     cases h
-    have hempty : Tarski.rootsIn P (.finite lr) (.finite hr) = ∅ := by
-      rw [← Finset.card_eq_zero]
-      simp only [beq_iff_eq] at h0
-      omega
-    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
-      intro r hr' h1 h2
-      have : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
-      simp [hempty] at this
-    refine ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, ?_⟩⟩
-    simp only [Bool.false_eq_true, false_iff]
-    intro hroot
-    have : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
-      (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hroot), hlb, hbh⟩
-    simp [hempty] at this
+    simp only [beq_iff_eq] at h0
+    exact ⟨by simpa using hq0, fun _ ↦ hcount false (.inl ⟨h0, rfl⟩)⟩
   rw [ite_eq_right h0] at h
   by_cases h1' : (signVar lo - signVar hi == 1 &&
       s.checkValue (Hex.Coverings.BPoly.evalAt ((hd₀ :: tl).headD (0, 0)).1 a
@@ -911,16 +943,7 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
       exact hs.resolve_left (pow_pos hd _).ne'
     have hqb : q.IsRoot b := by
       rw [IsRoot, ← mul_right_inj' hκκ.ne', mul_zero, ← heval, hPb]
-    have hcard : (Tarski.rootsIn P (.finite lr) (.finite hr)).card = 1 := by omega
-    obtain ⟨x, hxs⟩ := Finset.card_eq_one.1 hcard
-    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
-      intro r hr' h1 h2
-      have hr3 : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
-      have hb3 : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
-        (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hqb), hlb, hbh⟩
-      rw [hxs, Finset.mem_singleton] at hr3 hb3
-      rw [hr3, hb3]
-    exact ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, by simpa using hqb⟩⟩
+    exact ⟨by simpa using hq0, fun _ ↦ hcount true (.inr ⟨hone, rfl, hqb⟩)⟩
   · rw [ite_eq_right h1'] at h
     cases h
 

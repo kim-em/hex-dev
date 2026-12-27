@@ -19,6 +19,7 @@ public import HexCoverings.Sample
 public import HexCoverings.DegreeSort
 public import HexCoverings.Model
 public import HexCoverings.RootCount
+public import HexCoverings.RationalCount
 public import HexCoverings.Refute
 public import HexCoverings.RefuteExport
 public import HexCoverings.Covering

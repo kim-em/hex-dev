@@ -43,9 +43,10 @@ example (a b : ℝ) (h : a ^ 2 + b ^ 2 = 2) : a * b ≤ 1 := by rcf
 -- Quantifiers may alternate.
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf
 
--- A false goal gets a false verdict, not a proof.
+-- A false goal gets a verified false verdict, not a proof.
 /-- error: rcf: the goal is false, so no further method was tried.
-  univariate  the universal sentence is false on the root cell isolated in (-2, 2] -/
+  univariate  the universal sentence is false on the root cell isolated in (-2, 2]
+Counterexample (checked by norm_num): x = 0 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
 ```
@@ -79,8 +80,9 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
   accepts: for example a non-polynomial term such as `Real.sqrt x` rules out
   every method but the univariate one, and nested or mixed quantifiers rule
   out `nra`.
-- Outcomes are "proved", a false verdict (a diagnostic, not a proof of the
-  negation), or "undecided", with one line per method saying why it did not
+- Outcomes are "proved", a false verdict, reported as "the goal is false"
+  only when the negation of the goal is kernel-checked from a counterexample
+  and otherwise as unverified, or "undecided", with one line per method saying why it did not
   apply or how it failed. A false verdict ends dispatch only when no
   hypothesis could change the answer; a method that dropped a hypothesis
   reports the goal undecided and names the hypothesis.
